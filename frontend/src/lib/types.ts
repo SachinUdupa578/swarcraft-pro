@@ -20,6 +20,7 @@ export interface Track {
 }
 export interface Soundboard {
   id: DeckId; name: string; bpm: number; beatOffset: number; taalId: string | null;
+  taalConfidence?: number | null; taalSource?: "auto" | "manual" | "pending";
   sourceAssetId: string | null; sourceFilename: string | null; gainDb: number;
 }
 export interface Section { id: string; kind: SectionKind; startBar: number; endBar: number }
@@ -68,8 +69,8 @@ export function createSoundboardTracks(deckId: DeckId): Track[] {
 
 export function defaultSoundboards(): Soundboard[] {
   return [
-    { id: "A", name: "Soundboard A", bpm: 120, beatOffset: 0, taalId: "teentaal", sourceAssetId: null, sourceFilename: null, gainDb: 0 },
-    { id: "B", name: "Soundboard B", bpm: 120, beatOffset: 0, taalId: "teentaal", sourceAssetId: null, sourceFilename: null, gainDb: 0 },
+    { id: "A", name: "Soundboard A", bpm: 120, beatOffset: 0, taalId: null, taalConfidence: null, taalSource: "pending", sourceAssetId: null, sourceFilename: null, gainDb: 0 },
+    { id: "B", name: "Soundboard B", bpm: 120, beatOffset: 0, taalId: null, taalConfidence: null, taalSource: "pending", sourceAssetId: null, sourceFilename: null, gainDb: 0 },
   ];
 }
 

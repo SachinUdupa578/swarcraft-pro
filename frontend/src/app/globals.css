@@ -663,3 +663,54 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline-offset
 .sw-master-spectrum.active { border-color:rgba(84,200,255,.34); box-shadow:inset 0 0 22px rgba(84,200,255,.07),0 0 20px rgba(84,200,255,.08); }
 @media (max-width:1250px) { .sw-master-spectrum { flex-basis:128px; width:128px; } }
 @media (max-width:900px) { .sw-master-spectrum { flex:1 1 100%; width:100%; height:62px; } .sw-master-spectrum canvas { height:40px; } }
+
+/* Three focused cover-studio improvements: timeline seeking and auto-taal status. */
+.sw-toolbar-actions .sw-seek-button {
+  min-width: 58px;
+  padding-inline: 10px;
+  border-color: rgba(84, 200, 255, .34);
+  color: #d8efff;
+  background: linear-gradient(135deg, rgba(84, 200, 255, .12), rgba(167, 139, 250, .10));
+  font-variant-numeric: tabular-nums;
+}
+.sw-toolbar-actions .sw-seek-button:hover {
+  border-color: rgba(84, 200, 255, .8);
+  color: #fff;
+  box-shadow: 0 0 15px rgba(84, 200, 255, .16);
+  transform: translateY(-1px);
+}
+.sw-taal-control.sw-taal-auto {
+  grid-template-columns: auto minmax(108px, 1fr);
+  min-width: 190px;
+  gap: 9px;
+}
+.sw-taal-readout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 31px;
+  padding: 4px 9px;
+  border: 1px solid rgba(178, 140, 255, .25);
+  border-radius: 7px;
+  background: linear-gradient(135deg, rgba(178, 140, 255, .10), rgba(84, 200, 255, .07));
+}
+.sw-taal-readout strong {
+  overflow: hidden;
+  color: #eeeaff;
+  font-size: 10px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-taal-readout small {
+  overflow: hidden;
+  color: #9ca3c2;
+  font-size: 7px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .sw-taal-control.sw-taal-auto { min-width: 0; }
+}

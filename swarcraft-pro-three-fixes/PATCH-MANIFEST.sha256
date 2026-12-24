@@ -1,0 +1,7 @@
+0a4b17819ee6551f0f5cad7d0796b56e5b7a797aa3c926a23fa0358362da9e3a  ./backend/swarcraft/core/schemas.py
+5f35e5dd04c0405ee068453aeabb9f14f34b37e66917c4cef5774cd9054fc322  ./backend/swarcraft/services/audio.py
+99557bfc4b38f281190063dd30a4403393b7ebbb3306e1460c3e7c542e9da2f2  ./backend/tests/test_three_requested_fixes.py
+667f28557ff0da50f68d50890ad19677ebf2be416de7fc9bf7a56c958091e905  ./frontend/src/app/globals.css
+124bbd1dadce5a247604763d6ffeff2d81ca647f7500f0e192ca2240f07c6f16  ./frontend/src/components/studio-workspace.tsx
+4c22dfba495685f3198879571d13df8c60ee4c6dc7f682a0e6267c625b547fa5  ./frontend/src/lib/api.ts
+b9635e28e4ce31d32cea07fce55343c2418ef5876cb014f4aefeeebb1cbe2dc3  ./frontend/src/lib/types.ts

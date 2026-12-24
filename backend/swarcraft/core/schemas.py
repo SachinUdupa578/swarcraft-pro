@@ -91,6 +91,8 @@ class Soundboard(StrictModel):
     bpm: float = Field(default=120, ge=40, le=240)
     beatOffset: float = Field(default=0, ge=0, le=MAX_AUDIO_SECONDS)
     taalId: str | None = None
+    taalConfidence: float | None = Field(default=None, ge=0, le=1)
+    taalSource: Literal["auto", "manual", "pending"] = "pending"
     sourceAssetId: str | None = None
     sourceFilename: str | None = None
     gainDb: float = Field(default=0, ge=-36, le=6)

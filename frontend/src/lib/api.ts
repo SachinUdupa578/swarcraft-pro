@@ -52,7 +52,12 @@ export const api = {
     body.append("kind", kind);
     return request<Asset>(`/api/projects/${encodeURIComponent(projectId)}/assets`, { method: "POST", body });
   },
-  analyze: (assetId: string) => request<{ bpm: number; beats: number[]; tonic: number; ragas: { id: string; confidence: number }[]; caveat: string }>("/api/ai/analyze", {
+  analyze: (assetId: string) => request<{
+    bpm: number; beats: number[]; tonic: number;
+    ragas: { id: string; confidence: number }[];
+    taal: { id: string; confidence: number; fallback: boolean; method: string; note: string; alternatives: { id: string; name: string; score: number }[] };
+    caveat: string;
+  }>("/api/ai/analyze", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ asset_id: assetId }),
   }),
   separate: (projectId: string, assetId: string, quality: "fast" | "best", deckId: "A" | "B" = "A") => request<{ job_id: string }>("/api/ai/separate-stems", {

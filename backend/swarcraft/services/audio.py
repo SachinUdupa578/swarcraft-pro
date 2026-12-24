@@ -16,7 +16,7 @@ from typing import Any, Callable, Iterator
 import numpy as np
 
 from swarcraft.core.config import get_settings
-from swarcraft.services.catalogue import ragas
+from swarcraft.services.catalogue import ragas, taals
 
 
 class AudioValidationError(ValueError):
@@ -126,6 +126,137 @@ def ffprobe(path: Path) -> dict[str, Any]:
         raise AudioValidationError("The upload does not contain a valid audio stream") from exc
 
 
+def detect_taal_from_beat_strengths(
+    beat_strengths: list[float] | np.ndarray,
+    catalogue: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Estimate an Indian rhythmic cycle from beat-aligned accent repetition.
+
+    This is a transparent heuristic, not a trained taal classifier. It compares
+    repeated beat-accent cycles against the bundled taal cycle lengths and vibhag
+    boundaries. Ambiguous songs retain a low match score instead of being
+    presented as a certain identification.
+    """
+    values = np.asarray(beat_strengths, dtype=np.float64).reshape(-1)
+    values = np.nan_to_num(values, nan=0.0, posinf=0.0, neginf=0.0)
+    values = np.maximum(values, 0.0)
+    if values.size < 12 or float(np.std(values)) < 1e-5:
+        return {
+            "id": "keherva", "confidence": 0.12, "fallback": True,
+            "method": "beat-accent heuristic",
+            "note": "The beat accents were too weak or short to identify a repeating cycle; Keherva is used as a conservative default.",
+            "alternatives": [],
+        }
+
+    # Log compression limits the influence of a few loud transients.
+    values = np.log1p(values / max(float(np.median(values)), 1e-6))
+    catalogue = catalogue or taals()
+    scored: list[dict[str, Any]] = []
+
+    for spec in catalogue:
+        cycle = int(spec.get("matras", 0))
+        divisions = [int(value) for value in spec.get("vibhag", [])]
+        if cycle < 5 or sum(divisions) != cycle or values.size < cycle * 2:
+            continue
+
+        starts = [0]
+        for division in divisions[:-1]:
+            starts.append(starts[-1] + division)
+
+        best_for_phase: tuple[float, int] | None = None
+        for phase in range(min(cycle, values.size - cycle * 2 + 1)):
+            usable = values[phase:]
+            cycle_count = usable.size // cycle
+            if cycle_count < 2:
+                continue
+            matrix = usable[: cycle_count * cycle].reshape(cycle_count, cycle)
+            row_means = matrix.mean(axis=1, keepdims=True)
+            row_stds = matrix.std(axis=1, keepdims=True)
+            normalized = (matrix - row_means) / np.maximum(row_stds, 1e-5)
+
+            if cycle_count > 1:
+                # Keep the cycle-to-cycle loudness pattern: row-wise z-scoring
+                # alone can make the two different halves of a 16-beat cycle
+                # look like an identical 8-beat cycle.
+                global_z = (values - float(np.mean(values))) / max(float(np.std(values)), 1e-5)
+                raw_cycles = global_z[phase:phase + cycle_count * cycle].reshape(cycle_count, cycle)
+                cycle_error = float(np.mean(np.abs(np.diff(raw_cycles, axis=0))))
+                repeat_score = float(np.exp(-cycle_error * 1.35))
+            else:
+                repeat_score = 0.0
+
+            profile = np.mean(normalized, axis=0)
+            group_start_score = float(np.mean(profile[starts]))
+            other_positions = [index for index in range(cycle) if index not in starts]
+            other_score = float(np.mean(profile[other_positions])) if other_positions else 0.0
+            sam_score = float(profile[0] - np.mean(profile[1:]))
+            accent_score = float(np.clip(0.5 + 0.22 * (group_start_score - other_score) + 0.10 * sam_score, 0.0, 1.0))
+            score = 0.78 * repeat_score + 0.22 * accent_score
+
+            # If a longer cycle is merely two copies of a shorter one, prefer
+            # the shorter repeating cycle unless the longer pattern differs.
+            if cycle % 2 == 0 and cycle // 2 >= 5 and values.size >= cycle + cycle // 2:
+                half = cycle // 2
+                left = values[:-half]
+                right = values[half:]
+                if left.size >= cycle:
+                    half_corr = float(np.corrcoef(left, right)[0, 1]) if np.std(left) > 1e-5 and np.std(right) > 1e-5 else 0.0
+                    if math.isfinite(half_corr):
+                        score -= max(0.0, half_corr - 0.65) * 0.28
+
+            candidate = (score, phase)
+            if best_for_phase is None or candidate[0] > best_for_phase[0]:
+                best_for_phase = candidate
+
+        if best_for_phase is not None:
+            scored.append({
+                "id": str(spec["id"]), "name": str(spec.get("name", spec["id"])),
+                "score": round(float(np.clip(best_for_phase[0], 0.0, 1.0)), 4),
+                "phase_beats": int(best_for_phase[1]), "matras": cycle,
+            })
+
+    if not scored:
+        return {
+            "id": "keherva", "confidence": 0.12, "fallback": True,
+            "method": "beat-accent heuristic",
+            "note": "There were not enough complete beat cycles to estimate the taal; Keherva is used as a conservative default.",
+            "alternatives": [],
+        }
+
+    # For the same eight-matra pulse, prefer the Hindustani 4+4 Keherva
+    # template over the less common 4+2+2 Adi template when their scores tie.
+    scored.sort(key=lambda item: (item["score"], item["id"] == "keherva"), reverse=True)
+    best = scored[0]
+    runner_up = scored[1]["score"] if len(scored) > 1 else 0.0
+    margin = max(0.0, float(best["score"]) - float(runner_up))
+    confidence = float(np.clip(0.18 + 0.48 * best["score"] + 0.85 * margin, 0.12, 0.94))
+    # Keherva and Adi share an eight-matra count but differ in grouping. A
+    # beat-accent heuristic cannot always separate them, so cap the score.
+    same_cycle_ambiguity = any(
+        item["matras"] == best["matras"]
+        and float(best["score"]) - float(item["score"]) < 0.055
+        for item in scored[1:]
+    )
+    if same_cycle_ambiguity:
+        confidence = min(confidence, 0.38)
+    fallback = confidence < 0.42
+    return {
+        "id": best["id"], "confidence": round(confidence, 3),
+        "fallback": fallback, "method": "beat-accent heuristic",
+        "note": (
+            "The cycle grouping is ambiguous (for example, Keherva and Adi both have eight matras); the best Hindustani catalogue match was selected automatically."
+            if same_cycle_ambiguity else
+            "Low-confidence estimate: the song's rhythm does not strongly match one catalogue cycle."
+            if fallback else
+            "Estimated from repeated beat accents and cycle boundaries; listen-check the result for unusual or syncopated arrangements."
+        ),
+        "alternatives": [
+            {"id": item["id"], "name": item["name"], "score": item["score"]}
+            for item in scored[1:4]
+        ],
+    }
+
+
 def analyze_audio(path: Path) -> dict[str, Any]:
     try:
         import librosa
@@ -137,6 +268,13 @@ def analyze_audio(path: Path) -> dict[str, Any]:
         raise AudioValidationError("Audio contains no samples")
     bpm, beat_frames = librosa.beat.beat_track(y=samples, sr=sample_rate, units="frames")
     beat_seconds = librosa.frames_to_time(beat_frames, sr=sample_rate).astype(float).tolist()
+    onset_envelope = librosa.onset.onset_strength(y=samples, sr=sample_rate, hop_length=512)
+    beat_strengths: list[float] = []
+    for frame in np.asarray(beat_frames, dtype=int):
+        left = max(0, frame - 2)
+        right = min(len(onset_envelope), frame + 3)
+        beat_strengths.append(float(np.max(onset_envelope[left:right])) if right > left else 0.0)
+    taal_detection = detect_taal_from_beat_strengths(beat_strengths)
     chroma = librosa.feature.chroma_cqt(y=samples, sr=sample_rate)
     histogram = np.mean(chroma, axis=1)
     strongest = np.argsort(histogram)[::-1]
@@ -165,7 +303,8 @@ def analyze_audio(path: Path) -> dict[str, Any]:
         "tonic": tonic_pc,
         "tonic_confidence": round(float(histogram[tonic_pc] / max(histogram.sum(), 1e-9)), 4),
         "ragas": scores[:5],
-        "caveat": "Pitch-class histograms are suggestions only; ragas sharing identical swaras cannot be distinguished by histogram alone.",
+        "taal": taal_detection,
+        "caveat": "Pitch-class histograms are suggestions only; ragas sharing identical swaras cannot be distinguished by histogram alone. Taal is estimated heuristically from beat accents and may be ambiguous in syncopated or mixed-meter songs.",
     }
 
 
@@ -456,13 +595,100 @@ def inspect_stem_separation(source: Path, stems: dict[str, Path]) -> dict[str, A
         }
 
 
+def _decode_polyphonic_note_activations(
+    frame_activations: np.ndarray,
+    onset_activations: np.ndarray,
+    frame_seconds: float,
+    duration: float,
+    *,
+    frame_threshold: float = 0.30,
+    onset_threshold: float = 0.52,
+    minimum_note_seconds: float = 0.075,
+) -> list[dict[str, Any]]:
+    """Decode independent pitch tracks from Basic Pitch frame/onset matrices.
+
+    Unlike a frame-wise argmax, this keeps simultaneous pitches active, so
+    chord tones and overlapping notes survive transcription.
+    """
+    frames = np.asarray(frame_activations, dtype=np.float32)
+    onsets = np.asarray(onset_activations, dtype=np.float32)
+    if frames.ndim != 2 or frames.shape[1] < 88:
+        raise RuntimeError("Basic Pitch note activations must have shape frames × 88 pitches")
+    if onsets.ndim != 2 or onsets.shape[1] < 88:
+        raise RuntimeError("Basic Pitch onset activations must have shape frames × 88 pitches")
+    frame_count = min(frames.shape[0], onsets.shape[0], int(math.ceil(duration / frame_seconds)))
+    frames = np.nan_to_num(frames[:frame_count, :88], nan=0.0, posinf=0.0, neginf=0.0)
+    onsets = np.nan_to_num(onsets[:frame_count, :88], nan=0.0, posinf=0.0, neginf=0.0)
+    minimum_frames = max(4, int(math.ceil(minimum_note_seconds / frame_seconds)))
+    notes: list[dict[str, Any]] = []
+
+    for pitch_index in range(88):
+        values = frames[:, pitch_index]
+        attack = onsets[:, pitch_index]
+        active = values >= frame_threshold
+
+        # Bridge only tiny activation dropouts (up to two frames), not note gaps.
+        for index in range(1, len(active) - 1):
+            if not active[index] and active[index - 1] and active[index + 1]:
+                active[index] = True
+        for index in range(1, len(active) - 2):
+            if (not active[index] and not active[index + 1]
+                    and active[index - 1] and active[index + 2]):
+                active[index:index + 2] = True
+
+        boundaries = np.diff(np.pad(active.astype(np.int8), (1, 1)))
+        starts = np.flatnonzero(boundaries == 1).tolist()
+        ends = np.flatnonzero(boundaries == -1).tolist()
+
+        for segment_start, segment_end in zip(starts, ends):
+            if segment_end - segment_start < minimum_frames:
+                continue
+            segment_values = values[segment_start:segment_end]
+            mean_activation = float(np.mean(segment_values))
+            peak_activation = float(np.max(segment_values)) if segment_values.size else 0.0
+            if mean_activation < 0.25 or peak_activation < 0.42:
+                continue
+
+            # Split repeated strikes on the same pitch when the onset head
+            # reports a clear second attack inside a sustained frame segment.
+            attack_peaks: list[int] = []
+            for index in range(segment_start + max(5, minimum_frames // 2), segment_end - 1):
+                if (attack[index] >= onset_threshold and attack[index] >= attack[index - 1]
+                        and attack[index] > attack[index + 1]):
+                    if not attack_peaks or index - attack_peaks[-1] >= minimum_frames:
+                        attack_peaks.append(index)
+            cuts = [segment_start, *attack_peaks, segment_end]
+            for note_start, note_end in zip(cuts, cuts[1:]):
+                if note_end - note_start < minimum_frames:
+                    continue
+                local = values[note_start:note_end]
+                local_mean = float(np.mean(local)) if local.size else 0.0
+                local_peak = float(np.max(local)) if local.size else 0.0
+                if local_mean < 0.25 or local_peak < 0.42:
+                    continue
+                start_seconds = max(0.0, note_start * frame_seconds - 0.012)
+                end_seconds = min(duration, note_end * frame_seconds)
+                if end_seconds - start_seconds < minimum_note_seconds:
+                    continue
+                notes.append({
+                    "start": round(start_seconds, 5),
+                    "end": round(end_seconds, 5),
+                    "pitch": pitch_index + 21,
+                    "velocity": max(48, min(116, int(52 + local_mean * 64))),
+                    "bends": [],
+                })
+
+    notes.sort(key=lambda item: (item["start"], item["pitch"]))
+    return notes
+
+
 def transcribe_melody(
     source: Path,
     supports_bend: bool = True,
     playable_range: list[int] | tuple[int, int] = (24, 108),
     progress_callback: Callable[[str, float], None] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    """Decode media and convert its dominant melodic line to note events.
+    """Decode media and convert its selected phrase into polyphonic MIDI notes.
 
     Basic Pitch is the bounded, progress-reporting note detector. The optional
     torchcrepe contour pass is only run when callers explicitly ask for bends;
@@ -482,7 +708,7 @@ def _transcribe_melody_from_wav(
     playable_range: list[int] | tuple[int, int] = (24, 108),
     progress_callback: Callable[[str, float], None] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    """Transcribe Basic Pitch notes, with optional expensive monophonic bend tracking."""
+    """Transcribe simultaneous Basic Pitch notes, with optional expensive bend tracking."""
     try:
         import onnxruntime as ort
         import soundfile as sf
@@ -520,9 +746,12 @@ def _transcribe_melody_from_wav(
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     session = ort.InferenceSession(str(model_files[0]), sess_options=options, providers=["CPUExecutionProvider"])
     output_names = {output.name for output in session.get_outputs()}
+    # Spotify Basic Pitch ONNX export order is: contour (:0), note (:1), onset (:2).
+    # Both frame and onset heads are required to preserve polyphonic note events.
     note_output = "StatefulPartitionedCall:1"
-    if note_output not in output_names:
-        raise RuntimeError("The installed Basic Pitch ONNX graph does not expose the expected note activation output")
+    onset_output = "StatefulPartitionedCall:2"
+    if note_output not in output_names or onset_output not in output_names:
+        raise RuntimeError("The installed Basic Pitch ONNX graph does not expose the expected note and onset activation outputs")
 
     model_input = session.get_inputs()[0]
     shape = model_input.shape
@@ -534,6 +763,7 @@ def _transcribe_melody_from_wav(
     chunk_count = max(1, math.ceil(len(mono) / hop_samples))
     update_every = max(1, chunk_count // 24)
     activation_chunks: list[np.ndarray] = []
+    onset_chunks: list[np.ndarray] = []
     if progress_callback:
         progress_callback("loading_melody_model", 9)
 
@@ -548,50 +778,35 @@ def _transcribe_melody_from_wav(
             value = value[None, :, None]
         elif len(shape) == 2:
             value = value[None, :]
-        note_activations = session.run([note_output], {model_input.name: value})[0]
+        note_activations, onset_predictions = session.run(
+            [note_output, onset_output], {model_input.name: value}
+        )
         activation = np.asarray(note_activations).squeeze()
-        if activation.ndim != 2:
+        onset_activation = np.asarray(onset_predictions).squeeze()
+        if activation.ndim != 2 or onset_activation.ndim != 2:
             raise RuntimeError("Unexpected Basic Pitch ONNX output rank; expected frames × pitches")
         if activation.shape[0] < activation.shape[1] and activation.shape[0] <= 128:
             activation = activation.T
-        if activation.shape[-1] < 88:
-            raise RuntimeError("Unexpected Basic Pitch ONNX output; expected an 88-key piano-roll head")
+        if onset_activation.shape[0] < onset_activation.shape[1] and onset_activation.shape[0] <= 128:
+            onset_activation = onset_activation.T
+        if activation.shape[-1] < 88 or onset_activation.shape[-1] < 88:
+            raise RuntimeError("Unexpected Basic Pitch ONNX output; expected 88-key note and onset heads")
+        if activation.shape[0] != onset_activation.shape[0]:
+            raise RuntimeError("Basic Pitch note and onset heads have different frame counts")
         activation_chunks.append(activation[:frames_per_hop, :88])
+        onset_chunks.append(onset_activation[:frames_per_hop, :88])
         if progress_callback and (chunk_index % update_every == 0 or chunk_index + 1 == chunk_count):
             progress_callback("transcribing_melody_notes", 10 + 31 * (chunk_index + 1) / chunk_count)
 
     piano_roll = np.concatenate(activation_chunks, axis=0)
+    onset_roll = np.concatenate(onset_chunks, axis=0)
     expected_frames = int(math.ceil(len(mono) / 256))
     piano_roll = piano_roll[:expected_frames]
-    confidence = np.max(piano_roll, axis=1)
-    dominant = np.argmax(piano_roll, axis=1).astype(np.int16) + 21
-    # Basic Pitch activations on accompaniment stems are often quieter than on
-    # isolated piano. A hysteresis-like floor plus temporal cleanup keeps usable
-    # phrases without treating every low-confidence frame as a note.
-    dominant[confidence < 0.20] = -1
-    for index in range(1, len(dominant) - 1):
-        if dominant[index - 1] >= 0 and dominant[index - 1] == dominant[index + 1]:
-            dominant[index] = dominant[index - 1]
-
-    notes: list[dict[str, Any]] = []
-    cursor = 0
-    while cursor < len(dominant):
-        if dominant[cursor] < 0:
-            cursor += 1
-            continue
-        pitch = int(dominant[cursor])
-        first = cursor
-        while cursor < len(dominant) and int(dominant[cursor]) == pitch:
-            cursor += 1
-        if cursor - first < 5:
-            continue
-        notes.append({
-            "start": round(first * frame_seconds, 5),
-            "end": round(cursor * frame_seconds, 5),
-            "pitch": pitch,
-            "velocity": max(48, min(116, int(np.mean(confidence[first:cursor]) * 118))),
-            "bends": [],
-        })
+    onset_roll = onset_roll[:expected_frames]
+    phrase_duration = len(mono) / 22050.0
+    notes = _decode_polyphonic_note_activations(
+        piano_roll, onset_roll, frame_seconds, phrase_duration,
+    )
 
     if not notes:
         raise RuntimeError(
