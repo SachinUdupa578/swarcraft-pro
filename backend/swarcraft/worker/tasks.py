@@ -360,12 +360,19 @@ def melody_to_instrument_task(self, job_id: str, project_id: str, asset_id: str,
             source, supports_bend=False,
             playable_range=instrument["playable_range"],
             progress_callback=report_transcription,
+            max_polyphony=int(instrument.get("max_polyphony", 4)),
         )
         if not notes:
             raise RuntimeError("No playable melody notes were detected. Select a cleaner, isolated melody phrase and try again.")
-        from swarcraft.services.music import normalize_pitch
+        low_pitch, high_pitch = (int(value) for value in instrument["playable_range"])
         for note in notes:
-            note["pitch"] = normalize_pitch(int(note["pitch"]), instrument["playable_range"])
+            pitch = int(note["pitch"])
+            if not low_pitch <= pitch <= high_pitch:
+                raise RuntimeError(
+                    f"Transcription returned MIDI note {pitch} outside {instrument['name']}'s playable range "
+                    f"({low_pitch}–{high_pitch}). The note was rejected instead of octave-wrapped."
+                )
+            note["pitch"] = pitch
             note["bends"] = []
         update_job(job_id, "writing_instrument_midi", 62)
         root = get_settings().project_data_dir / "jobs" / job_id
@@ -388,7 +395,8 @@ def melody_to_instrument_task(self, job_id: str, project_id: str, asset_id: str,
         result = {"audio_asset_id": wav_asset, "midi_asset_id": midi_asset, "instrument_id": instrument_id,
                   "notes": notes, "pitch_contour": contour, "expression": expression,
                   "supports_bend": False, "expressive_bends_extracted": False,
-                  "rendered_duration": actual_duration, "rms_validated": True}
+                  "rendered_duration": actual_duration, "rms_validated": True,
+                  "target_track_id": target_track_id, "start_seconds": start_seconds}
         update_job(job_id, "complete", 100, "completed", result=result)
         return result
     except Exception as exc:
@@ -434,7 +442,7 @@ def render_midi_task(self, job_id: str, project_id: str, instrument_id: str,
 def generate_taal_task(self, job_id: str, project_id: str, taal_id: str, instrument_id: str,
                        bpm: float, bars: int, tonic: int, sections: list[dict], variation: bool,
                        tihai: dict[str, int] | None = None, target_track_id: str | None = None,
-                       start_seconds: float = 0.0) -> dict[str, Any]:
+                       start_seconds: float = 0.0, duration_seconds: float | None = None) -> dict[str, Any]:
     try:
         from swarcraft.services.catalogue import taal as get_taal
         from swarcraft.services.taal import tihai_strokes
@@ -442,8 +450,18 @@ def generate_taal_task(self, job_id: str, project_id: str, taal_id: str, instrum
         spec = get_taal(taal_id)
         update_job(job_id, "generating_bol_grid", 20)
         events = generate_bol_events(taal_id, instrument, bpm, bars, tonic, sections, variation)
-        notes = [{"start": event.start, "end": event.end, "pitch": event.pitch, "velocity": 92, "bol": event.bol}
-                 for event in events]
+        requested_duration = float(duration_seconds) if duration_seconds is not None else None
+        notes = []
+        for event in events:
+            if requested_duration is not None and event.start >= requested_duration:
+                continue
+            event_end = min(event.end, requested_duration) if requested_duration is not None else event.end
+            if event_end <= event.start:
+                continue
+            notes.append({"start": event.start, "end": event_end, "pitch": event.pitch,
+                          "velocity": 92, "bol": event.bol})
+        if not notes:
+            raise ValueError("The selected time range is too short for a playable taal phrase")
         if tihai:
             phrase = int(tihai["phrase_matras"])
             gap = int(tihai.get("gap_matras", 0))
@@ -453,13 +471,23 @@ def generate_taal_task(self, job_id: str, project_id: str, taal_id: str, instrum
             beat_seconds = 60.0 / bpm
             for stroke in strokes:
                 bol = "Dha"
-                native = int(instrument.get("native_pitch", 60))
                 low, high = (int(value) for value in instrument.get("playable_range", [0, 127]))
-                pitch = int(instrument.get("bol_to_midi", {}).get(bol, 36)) + int(tonic) - native
-                pitch = max(low, min(high, pitch))
-                notes.append({"start": stroke * beat_seconds,
-                              "end": (stroke + 0.8) * beat_seconds,
-                              "pitch": pitch, "velocity": 112, "bol": "Tihai"})
+                raw_pitches = instrument.get("bol_to_midi", {}).get(bol, 36)
+                pitches = raw_pitches if isinstance(raw_pitches, list) else [raw_pitches]
+                tonic_shift = 0 if instrument_id == "tabla" else int(tonic) - int(instrument.get("native_pitch", 60))
+                for raw_pitch in pitches:
+                    pitch = max(low, min(high, int(raw_pitch) + tonic_shift))
+                    notes.append({"start": stroke * beat_seconds,
+                                  "end": (stroke + 0.8) * beat_seconds,
+                                  "pitch": pitch, "velocity": 112, "bol": "Tihai"})
+        if requested_duration is not None:
+            bounded_notes = []
+            for note in notes:
+                note_start = float(note["start"])
+                note_end = min(float(note["end"]), requested_duration)
+                if note_start < requested_duration and note_end > note_start:
+                    bounded_notes.append({**note, "end": note_end})
+            notes = bounded_notes
         notes.sort(key=lambda item: item["start"])
         root = get_settings().project_data_dir / "jobs" / job_id
         midi_path, wav_path = root / "taal.mid", root / "taal.wav"
@@ -467,14 +495,19 @@ def generate_taal_task(self, job_id: str, project_id: str, taal_id: str, instrum
         notes_to_midi(notes, instrument_id, midi_path, bpm=bpm)
         update_job(job_id, "rendering_fluidsynth", 65)
         render_midi(midi_path, wav_path, instrument_id)
-        duration = max(bars * spec["matras"] * 60 / bpm, max((note["end"] for note in notes), default=0.0))
+        duration = requested_duration if requested_duration is not None else max(
+            bars * spec["matras"] * 60 / bpm,
+            max((note["end"] for note in notes), default=0.0),
+        )
         wav_asset = _register_generated(job_id, project_id, wav_path, "taal_render", "audio/wav", duration)
         midi_asset = _register_generated(job_id, project_id, midi_path, "midi", "audio/midi", duration)
         midi_data = {"instrumentId": instrument_id, "notes": notes, "expression": []}
         _add_track_clip(project_id, "percussion", f"{spec['name']} · {instrument['name']}", wav_asset, duration, midi_data,
                         target_track_id=target_track_id, start_seconds=start_seconds)
         result = {"audio_asset_id": wav_asset, "midi_asset_id": midi_asset, "notes": notes,
-                  "taal_id": taal_id, "matras": spec["matras"], "verified": spec["verified"]}
+                  "taal_id": taal_id, "matras": spec["matras"], "verified": spec["verified"],
+                  "target_track_id": target_track_id, "start_seconds": start_seconds,
+                  "duration_seconds": duration}
         update_job(job_id, "complete", 100, "completed", result=result)
         return result
     except Exception as exc:

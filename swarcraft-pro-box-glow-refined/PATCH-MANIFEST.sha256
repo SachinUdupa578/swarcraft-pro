@@ -1,0 +1,4 @@
+0426733e82bc070b20362b7eaa9f05c5deed94c9c2761c08d557c892646f1a08  apply-box-glow-refined.ps1
+b120aeee87eba265c9dbc143f427e7743700f338ce2815585482909ea2f4a3cf  patch/frontend/src/app/box-glow.css
+3246f64b8aa5cac91401bae9e495f41743e6774273ebe0cb37d8a18fe2b2d8d1  migration/box-glow-v1.css
+442a4b9ec81add606f5fd84601488e39895cef73e22096220c1148d7a6e029fb  README-REFINED-BOX-GLOW.md

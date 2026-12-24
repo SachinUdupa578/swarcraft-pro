@@ -223,11 +223,12 @@ class TaalRequest(StrictModel):
     instrument_id: str = "tabla"
     target_track_id: str | None = None
     start_seconds: float = Field(default=0, ge=0, le=MAX_AUDIO_SECONDS)
+    duration_seconds: float | None = Field(default=None, ge=0.12, le=MAX_AUDIO_SECONDS)
     bpm: float = Field(ge=20, le=300)
     bars: int = Field(default=4, ge=1, le=256)
     sections: list[Section] = Field(default_factory=list)
     tonic: int = Field(default=60, ge=0, le=127)
-    variation: bool = True
+    variation: bool = False
     tihai: dict[str, int] | None = None
 
     @model_validator(mode="after")
@@ -235,11 +236,24 @@ class TaalRequest(StrictModel):
         if self.taal_id not in TAAL_MATRAS:
             raise ValueError(f"Unknown taal_id: {self.taal_id}")
         matras = TAAL_MATRAS[self.taal_id]
-        total_seconds = self.bars * matras * 60.0 / self.bpm
+        total_seconds = self.duration_seconds if self.duration_seconds is not None else self.bars * matras * 60.0 / self.bpm
         if total_seconds > MAX_AUDIO_SECONDS + 1e-6:
             raise ValueError("generated taal cannot exceed the 15-minute project limit")
+        if self.start_seconds + total_seconds > MAX_AUDIO_SECONDS + 1e-6:
+            raise ValueError("generated taal clip cannot extend beyond the 15-minute project limit")
         if any(section.endBar > self.bars for section in self.sections):
             raise ValueError("taal sections must fit within the requested bar count")
+        return self
+
+
+class TaalPreviewRequest(StrictModel):
+    taal_id: str
+    bpm: float = Field(default=120, ge=40, le=240)
+
+    @model_validator(mode="after")
+    def valid_preview_taal(self) -> "TaalPreviewRequest":
+        if self.taal_id not in TAAL_MATRAS:
+            raise ValueError(f"Unknown taal_id: {self.taal_id}")
         return self
 
 

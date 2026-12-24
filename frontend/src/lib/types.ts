@@ -41,7 +41,7 @@ export interface JobStatus {
 export interface Instrument {
   id: string; name: string; type: "melodic" | "percussion" | "drone" | "pad";
   program: number; bank: number; playable_range: number[]; supports_bend: boolean;
-  native_pitch: number; stand_in: boolean; bol_to_midi?: Record<string, number>;
+  native_pitch: number; stand_in: boolean; bol_to_midi?: Record<string, number | number[]>; max_polyphony?: number;
 }
 export interface Raga {
   id: string; name: string; mood: string; time: string; aroha: string; avaroha: string;

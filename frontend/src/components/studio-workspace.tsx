@@ -173,7 +173,11 @@ export function StudioWorkspace() {
   const [targetVocalIndex, setTargetVocalIndex] = useState(1);
   const [targetInstrumentIndex, setTargetInstrumentIndex] = useState(1);
   const [targetInstrumentId, setTargetInstrumentId] = useState("bansuri");
+  const [targetPercussionIndex, setTargetPercussionIndex] = useState(1);
   const [targetPercussionId, setTargetPercussionId] = useState("tabla");
+  const [percussionRangeStart, setPercussionRangeStart] = useState(0);
+  const [percussionRangeEnd, setPercussionRangeEnd] = useState(8);
+  const [previewingTaalId, setPreviewingTaalId] = useState<string | null>(null);
   const [mixerOpen, setMixerOpen] = useState(false);
   const [booting, setBooting] = useState(true);
   const [showSourceReference, setShowSourceReference] = useState(false);
@@ -183,6 +187,8 @@ export function StudioWorkspace() {
   const sourceInputRef = useRef<HTMLInputElement>(null);
   const laneInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
+  const taalPreviewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const taalPreviewUrlRef = useRef<string | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const engine = useMemo(() => new AudioEngine(), []);
@@ -291,7 +297,10 @@ export function StudioWorkspace() {
   const percussionInstruments = instruments.filter(item => item.type === "percussion");
   const targetVocalTrack = boardTracks.find(track => track.slotCategory === "vocals" && track.slotIndex === targetVocalIndex);
   const targetInstrumentTrack = boardTracks.find(track => track.slotCategory === "melodic" && track.slotIndex === targetInstrumentIndex);
-  const currentTaal = activeBoard?.taalSource === "auto"
+  const targetPercussionTrack = boardTracks.find(
+    track => track.slotCategory === "percussion" && track.slotIndex === targetPercussionIndex
+  );
+  const currentTaal = activeBoard?.taalId
     ? taals.find(taal => taal.id === activeBoard.taalId) ?? null
     : null;
 
@@ -302,7 +311,30 @@ export function StudioWorkspace() {
     if (selectedTrack?.slotCategory === "melodic" && selectedTrack.slotIndex === targetInstrumentIndex) {
       setTargetInstrumentIndex(selectedTrack.slotIndex === 3 ? 1 : Math.max(1, selectedTrack.slotIndex + 1));
     }
-  }, [selectedTrack?.id, selectedTrack?.slotCategory, selectedTrack?.slotIndex, targetVocalIndex, targetInstrumentIndex]);
+    if (selectedTrack?.slotCategory === "percussion" && selectedTrack.slotIndex === targetPercussionIndex) {
+      setTargetPercussionIndex(selectedTrack.slotIndex === 2 ? 1 : 2);
+    }
+  }, [selectedTrack?.id, selectedTrack?.slotCategory, selectedTrack?.slotIndex,
+      targetVocalIndex, targetInstrumentIndex, targetPercussionIndex]);
+
+  useEffect(() => {
+    if (selectedTrack?.slotCategory !== "percussion") return;
+    const matras = TAAL_CYCLES[activeBoard?.taalId ?? "keherva"] ?? 8;
+    const bpm = Math.max(40, Number(activeBoard?.bpm ?? 120));
+    const fourCycles = matras * 60 / bpm * 4;
+    const start = selectedClip
+      ? selectedClip.start
+      : Math.max(0, deckPlayheadsRef.current[activeDeck] ?? 0);
+    setPercussionRangeStart(Number(start.toFixed(2)));
+    setPercussionRangeEnd(Number(Math.min(900, start + fourCycles).toFixed(2)));
+  }, [selectedTrack?.id, selectedTrack?.slotCategory, selectedClip?.id, activeDeck]);
+
+  useEffect(() => () => {
+    taalPreviewAudioRef.current?.pause();
+    taalPreviewAudioRef.current = null;
+    if (taalPreviewUrlRef.current) URL.revokeObjectURL(taalPreviewUrlRef.current);
+    taalPreviewUrlRef.current = null;
+  }, []);
 
   const stemAttachmentKey = [
     boardTracks.find(track => track.slotCategory === "vocals" && track.slotIndex === 0)?.clips.map(clip => clip.assetId).join(",") ?? "",
@@ -841,55 +873,137 @@ export function StudioWorkspace() {
   }
 
   async function convertSelectedPhrase(): Promise<void> {
-    if (!project || !selectedTrack || !selectedClip || selectedTrack.slotCategory !== "melodic") { notify("Select a melody phrase first"); return; }
+    if (!project || !selectedTrack || !selectedClip || selectedTrack.slotCategory !== "melodic") {
+      notify("Select a melodic source clip first");
+      return;
+    }
     const destination = targetInstrumentTrack;
     const instrument = instruments.find(item => item.id === targetInstrumentId);
-    if (!destination || !instrument) { notify("Choose a destination instrument slot"); return; }
+    if (!destination || destination.slotCategory !== "melodic" || destination.deckId !== activeDeck) {
+      notify("Choose a valid destination instrument slot on this soundboard");
+      return;
+    }
+    if (destination.id === selectedTrack.id) {
+      notify("Choose a different destination slot so the source phrase remains untouched");
+      return;
+    }
+    if (!instrument) {
+      notify("The selected instrument is not available in the instrument catalogue");
+      return;
+    }
+
     const start = Math.max(0, Math.min(selectedClip.duration, rangeStart));
-    const end = Math.max(start, Math.min(selectedClip.duration, rangeEnd || selectedClip.duration));
+    const end = Math.max(start, Math.min(selectedClip.duration, rangeEnd));
     const duration = end - start;
-    if (duration < 0.12) { notify("Choose a phrase range longer than 0.12 seconds"); return; }
+    if (duration < 0.12) {
+      notify("Choose an IN/OUT range of at least 0.12 seconds");
+      return;
+    }
+
+    jobRunningRef.current = true;
     setBusyDeck(activeDeck);
+    setBusy(true);
     try {
-      setBusy(true);
+      // Export only the selected clip region. The source lane is not changed.
       const source = await renderSelectedClipSource(start, end);
+      const expectedTimelineStart = selectedClip.start + start;
+      if (Math.abs(source.duration - duration) > 0.18) {
+        throw new Error(`Phrase export was ${source.duration.toFixed(2)}s; expected ${duration.toFixed(2)}s. No instrument clip was inserted.`);
+      }
+
       await api.saveProject(project);
-      const response = await api.melody(project.id, source.asset_id, instrument.id, 60, destination.id, selectedClip.start + start);
+      const response = await api.melody(
+        project.id, source.asset_id, instrument.id, 60, destination.id, expectedTimelineStart
+      );
       const result = await runJob(response.job_id, true);
+      if (String(result.result?.target_track_id ?? "") !== destination.id) {
+        throw new Error("The renderer did not confirm the selected destination instrument slot. The original phrase was preserved.");
+      }
       const updated = await api.getProject(project.id);
       const normalised = normaliseProject(updated);
       const destinationLane = normalised.tracks.find(track => track.id === destination.id);
-      if (destinationLane) {
-        destinationLane.instrumentId = instrument.id;
-        if ((destinationLane.slotIndex ?? 0) > 0) destinationLane.name = `${instrument.name} ${destinationLane.slotIndex! + 1}`;
+      if (!destinationLane || destinationLane.slotCategory !== "melodic" || destinationLane.deckId !== activeDeck) {
+        throw new Error("The renderer finished, but the requested destination instrument slot could not be found. The source phrase was left unchanged.");
       }
+
       const generatedId = String(result.result?.audio_asset_id ?? "");
-      // Some worker revisions attach to the target track; when they only return an asset,
-      // attach it locally to the requested instrument slot without altering the source phrase.
-      if (generatedId && !normalised.tracks.some(track => track.id === destination.id && track.clips.some(clip => clip.assetId === generatedId))) {
-        const clip: Clip = { id: uid(), assetId: generatedId, start: selectedClip.start + start, offset: 0,
-          duration, gainDb: 0, fadeIn: 0, fadeOut: 0, pitchShift: 0, muted: false, midi: null };
-        const lane = normalised.tracks.find(track => track.id === destination.id);
-        lane?.clips.push(clip);
+      if (!generatedId) throw new Error("The instrument renderer did not return an audio asset.");
+      destinationLane.instrumentId = instrument.id;
+      destinationLane.name = `${instrument.name} ${Number(destinationLane.slotIndex ?? 0) + 1}`;
+      let inserted = destinationLane.clips.find(clip => clip.assetId === generatedId);
+      if (!inserted) {
+        inserted = {
+          id: uid(), assetId: generatedId, start: expectedTimelineStart, offset: 0,
+          duration, gainDb: 0, fadeIn: 0, fadeOut: 0, pitchShift: 0, muted: false, midi: null,
+        };
+        destinationLane.clips.push(inserted);
       }
       await api.saveProject(normalised);
       suppressSaveRef.current = true;
       setProject(normalised);
-      setSelectedTrackId(destination.id);
-      notify(`${instrument.name} phrase rendered in ${slotLabel(destination)}`);
-    } catch (error) { notify(error instanceof Error ? error.message : "Instrument conversion failed"); }
-    finally { jobRunningRef.current = false; setBusy(false); setBusyDeck(null); }
+      setSelectedTrackId(destinationLane.id);
+      setSelectedClipId(inserted.id);
+      notify(`${instrument.name} phrase placed in ${slotLabel(destinationLane)} · ${formatTime(expectedTimelineStart)}–${formatTime(expectedTimelineStart + duration)}`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Instrument conversion failed");
+    } finally {
+      jobRunningRef.current = false;
+      setBusy(false);
+      setBusyDeck(null);
+    }
+  }
+
+  async function playTaalPreviewSample(taalId: string): Promise<void> {
+    if (!taalId) return;
+    try {
+      taalPreviewAudioRef.current?.pause();
+      taalPreviewAudioRef.current = null;
+      if (taalPreviewUrlRef.current) URL.revokeObjectURL(taalPreviewUrlRef.current);
+      taalPreviewUrlRef.current = null;
+
+      const blob = await api.previewTaal(taalId, activeBoard?.bpm ?? 120);
+      const url = URL.createObjectURL(blob);
+      taalPreviewUrlRef.current = url;
+      const audio = new Audio(url);
+      taalPreviewAudioRef.current = audio;
+      setPreviewingTaalId(taalId);
+      audio.onended = () => {
+        setPreviewingTaalId(current => current === taalId ? null : current);
+        if (taalPreviewUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          taalPreviewUrlRef.current = null;
+        }
+      };
+      audio.onerror = () => {
+        setPreviewingTaalId(null);
+        notify("The taal preview could not be decoded by this browser");
+      };
+      await audio.play();
+    } catch (error) {
+      setPreviewingTaalId(null);
+      notify(error instanceof Error ? error.message : "Could not play the taal sample");
+    }
   }
 
   async function generateSyncedPercussion(): Promise<void> {
     if (!project || !selectedTrack || selectedTrack.slotCategory !== "percussion") {
-      notify("Select a percussion slot first");
+      notify("Select a percussion lane first");
+      return;
+    }
+    const destination = targetPercussionTrack;
+    if (!destination || destination.slotCategory !== "percussion" || destination.deckId !== activeDeck) {
+      notify("Choose a destination percussion slot on this soundboard");
+      return;
+    }
+    if (destination.id === selectedTrack.id) {
+      notify("Choose a different destination slot so the source lane is preserved");
       return;
     }
 
-    const sourceBoard = project.soundboards?.find(item => item.id === activeDeck);
-    if (!sourceBoard?.sourceAssetId) {
-      notify("Import a song first. SwarCraft will analyse its rhythm automatically; you do not need to choose a taal.");
+    const requestedStart = Math.max(0, Number(percussionRangeStart));
+    const requestedEnd = Math.min(900, Number(percussionRangeEnd));
+    if (!Number.isFinite(requestedStart) || !Number.isFinite(requestedEnd) || requestedEnd - requestedStart < 0.5) {
+      notify("Choose a timeline range of at least 0.5 seconds");
       return;
     }
 
@@ -900,46 +1014,52 @@ export function StudioWorkspace() {
       const workingProject = structuredClone(project);
       const board = workingProject.soundboards?.find(item => item.id === activeDeck);
       if (!board) throw new Error(`Soundboard ${activeDeck} is unavailable`);
-      const sourceAssetId = board.sourceAssetId;
-      if (!sourceAssetId) throw new Error("Import a song before asking SwarCraft to identify its taal.");
 
-      let detectionNote = "";
-      // Legacy sessions may contain a default Teentaal value, but no indication
-      // that it was detected. Re-analyse those songs instead of trusting defaults.
-      if (board.taalSource !== "auto" || !board.taalId) {
-        notify(`Analysing Soundboard ${activeDeck}'s rhythm automatically…`);
-        try {
-          const analysis = await api.analyze(sourceAssetId);
-          const detected = analysis.taal;
-          if (!detected?.id) throw new Error("Automatic taal recognition did not return a usable estimate.");
-          board.taalId = detected.id;
-          board.taalConfidence = detected.confidence;
-          board.taalSource = "auto";
-          if (analysis.bpm >= 40 && analysis.bpm <= 240) board.bpm = analysis.bpm;
-          if (analysis.beats.length) board.beatOffset = Math.max(0, analysis.beats[0]);
-          detectionNote = detected.note ?? "";
-        } catch (analysisError) {
-          // Do not put the user back in a manual taal picker. If analysis is
-          // unavailable, continue with a clearly-labelled low-confidence fallback.
-          board.taalId = "keherva";
-          board.taalConfidence = 0.12;
-          board.taalSource = "auto";
-          detectionNote = `Rhythm analysis was unavailable (${analysisError instanceof Error ? analysisError.message : "unknown error"}); Keherva fallback was used.`;
+      // Analyse the imported song once. If the taal confidence is below 80%,
+      // save the estimate and wait for the user to choose and preview a taal.
+      if (board.taalSource !== "manual" && (board.taalSource !== "auto" || board.taalConfidence == null)) {
+        if (!board.sourceAssetId) {
+          throw new Error("Import a song first so SwarCraft can analyse its BPM and rhythm.");
         }
+        notify(`Analysing Soundboard ${activeDeck}'s rhythm…`);
+        const analysis = await api.analyze(board.sourceAssetId);
+        const detected = analysis.taal;
+        if (!detected?.id) throw new Error("Rhythm analysis did not return a usable taal estimate.");
+        board.taalId = detected.id;
+        board.taalConfidence = Math.max(0, Math.min(1, Number(detected.confidence ?? 0)));
+        board.taalSource = "auto";
+        if (analysis.bpm >= 40 && analysis.bpm <= 240) board.bpm = analysis.bpm;
+        if (analysis.beats.length) board.beatOffset = Math.max(0, analysis.beats[0]);
         suppressSaveRef.current = true;
         setProject(workingProject);
         await api.saveProject(workingProject);
+        if (board.taalConfidence < 0.80) {
+          notify(`Taal confidence is ${Math.round(board.taalConfidence * 100)}%. Choose a taal below; selecting it will play its tabla sample.`);
+          return;
+        }
+      }
+
+      if (board.taalSource !== "manual" && (board.taalConfidence ?? 0) < 0.80) {
+        notify(`Taal confidence is ${Math.round((board.taalConfidence ?? 0) * 100)}%. Choose a taal below and listen to its sample before generating.`);
+        return;
+      }
+      if (!board.taalId) throw new Error("Choose a taal before generating percussion.");
+      if (!board.sourceAssetId && board.taalSource !== "manual") {
+        throw new Error("Import a song to detect BPM, or select a taal manually.");
       }
 
       const taal = taals.find(item => item.id === board.taalId);
-      if (!taal) throw new Error("The automatically detected taal is not in the loaded catalogue. Reload the studio and retry.");
-
-      const cycle = (taal.matras * 60) / board.bpm;
+      if (!taal) throw new Error("The selected taal is not in the loaded catalogue. Reload the studio and retry.");
+      const cycleSeconds = (taal.matras * 60) / board.bpm;
       const beatOffset = Math.max(0, Number(board.beatOffset ?? 0));
-      const start = beatOffset + Math.max(
-        0,
-        Math.ceil((playhead - beatOffset - 0.0001) / cycle),
-      ) * cycle;
+      // Start at the next full taal cycle on the analysed beat grid.
+      const cyclesFromOffset = Math.max(0, Math.ceil((requestedStart - beatOffset - 0.0001) / cycleSeconds));
+      const start = beatOffset + cyclesFromOffset * cycleSeconds;
+      const duration = requestedEnd - start;
+      if (duration < 0.5) {
+        throw new Error("The selected range ends before the next taal cycle. Extend the OUT point or move the IN point earlier.");
+      }
+      const bars = Math.max(1, Math.ceil(duration / cycleSeconds));
 
       await api.saveProject(workingProject);
       const response = await api.generateTaal({
@@ -947,31 +1067,49 @@ export function StudioWorkspace() {
         taal_id: taal.id,
         instrument_id: targetPercussionId,
         bpm: board.bpm,
-        bars: 4,
+        bars,
+        duration_seconds: duration,
         sections: [],
         tonic: workingProject.tonic,
-        target_track_id: selectedTrack.id,
+        target_track_id: destination.id,
         start_seconds: start,
-        variation: true,
+        variation: false,
       });
       const result = await runJob(response.job_id, true);
-      const refreshed = normaliseProject(await api.getProject(workingProject.id));
-      const lane = refreshed.tracks.find(track => track.id === selectedTrack.id);
-      const percussionInstrument = percussionInstruments.find(item => item.id === targetPercussionId);
-      if (lane && percussionInstrument) {
-        lane.instrumentId = percussionInstrument.id;
-        if ((lane.slotIndex ?? 0) > 0) lane.name = `${percussionInstrument.name} ${lane.slotIndex! + 1}`;
-        await api.saveProject(refreshed);
+      if (String(result.result?.target_track_id ?? "") !== destination.id) {
+        throw new Error("The tabla renderer did not confirm the selected destination percussion slot.");
       }
+      const refreshed = normaliseProject(await api.getProject(workingProject.id));
+      const lane = refreshed.tracks.find(track => track.id === destination.id);
+      const percussionInstrument = percussionInstruments.find(item => item.id === targetPercussionId);
+      if (!lane || lane.slotCategory !== "percussion" || lane.deckId !== activeDeck) {
+        throw new Error("Tabla was rendered, but the requested destination percussion slot could not be found.");
+      }
+      if (percussionInstrument) {
+        lane.instrumentId = percussionInstrument.id;
+        lane.name = `${percussionInstrument.name} ${Number(lane.slotIndex ?? 0) + 1}`;
+      }
+      const generatedId = String(result.result?.audio_asset_id ?? "");
+      if (!generatedId) throw new Error("Tabla generation finished without returning an audio asset.");
+      let inserted = lane.clips.find(clip => clip.assetId === generatedId);
+      if (!inserted) {
+        inserted = {
+          id: uid(), assetId: generatedId, start, offset: 0, duration,
+          gainDb: 0, fadeIn: 0, fadeOut: 0, pitchShift: 0, muted: false, midi: null,
+        };
+        lane.clips.push(inserted);
+      }
+      await api.saveProject(refreshed);
       suppressSaveRef.current = true;
       setProject(refreshed);
-      const score = board.taalConfidence == null
-        ? "automatic estimate"
-        : `${Math.round(board.taalConfidence * 100)}% match score`;
-      notify(`${taal.name} tabla generated · ${score} · aligned at ${formatTime(start)}.${detectionNote ? ` ${detectionNote}` : ""}`);
-      void result;
+      setSelectedTrackId(lane.id);
+      setSelectedClipId(inserted.id);
+      const score = board.taalSource === "manual"
+        ? "manual taal selection"
+        : `${Math.round((board.taalConfidence ?? 0) * 100)}% match`;
+      notify(`Tabla generated in ${slotLabel(lane)} · ${taal.name} · ${score} · ${formatTime(start)}–${formatTime(start + duration)}`);
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Automatic tabla generation failed");
+      notify(error instanceof Error ? error.message : "Tabla generation failed");
     } finally {
       jobRunningRef.current = false;
       setBusy(false);
@@ -1048,12 +1186,14 @@ export function StudioWorkspace() {
         <div className="sw-mix-controls">
           <div className="sw-bpm-control"><label>BPM</label><input type="number" min={40} max={240} step={0.1} value={activeBoard?.bpm ?? 120} onChange={event => changeBoard({ bpm: Math.max(40, Math.min(240, Number(event.target.value) || 120)) })}/></div>
           <div className="sw-taal-control sw-taal-auto" aria-live="polite">
-            <label>TAAL · AUTO</label>
+            <label>TAAL · {activeBoard?.taalSource === "manual" ? "MANUAL" : "AUTO"}</label>
             <div className="sw-taal-readout">
               <strong>{currentTaal?.name ?? "Detected on import"}</strong>
-              <small>{activeBoard?.taalSource === "auto"
-                ? `${Math.round((activeBoard.taalConfidence ?? 0) * 100)}% ${((activeBoard.taalConfidence ?? 0) < 0.42) ? "· low match" : "rhythm match"}`
-                : "Recognised from song rhythm"}</small>
+              <small>{activeBoard?.taalSource === "manual"
+                ? "User-selected rhythm"
+                : activeBoard?.taalSource === "auto"
+                  ? `${Math.round((activeBoard.taalConfidence ?? 0) * 100)}% ${((activeBoard.taalConfidence ?? 0) < 0.80) ? "· choose manually" : "rhythm match"}`
+                  : "Will analyse the imported song"}</small>
             </div>
           </div>
           <div className="sw-crossfader"><div><label>CROSSFADER</label><span>A ↔ B · SHARED MIX</span></div><input aria-label="Crossfader" type="range" min={-1} max={1} step={0.01} value={project.crossfader ?? 0} onChange={event => updateProject(draft => { draft.crossfader = Number(event.target.value); })}/><div className="sw-cross-labels"><span>A</span><span>CENTER</span><span>B</span></div></div>
@@ -1106,6 +1246,10 @@ export function StudioWorkspace() {
                   <label>IN · SEC<input type="number" min={0} max={Math.max(0, selectedClip.duration - 0.12)} step={0.1} value={Number(rangeStart.toFixed(2))} onChange={event => setRangeStart(Math.max(0, Math.min(rangeEnd - 0.12, Number(event.target.value) || 0)))}/></label>
                   <label>OUT · SEC<input type="number" min={0.12} max={selectedClip.duration} step={0.1} value={Number(rangeEnd.toFixed(2))} onChange={event => setRangeEnd(Math.max(rangeStart + 0.12, Math.min(selectedClip.duration, Number(event.target.value) || selectedClip.duration)))}/></label>
                 </div>
+                <div className="sw-range-sliders">
+                  <label>IN POINT<input aria-label="Phrase IN point" type="range" min={0} max={Math.max(0, selectedClip.duration - 0.12)} step={0.05} value={rangeStart} onChange={event => setRangeStart(Math.min(Number(event.target.value), rangeEnd - 0.12))}/></label>
+                  <label>OUT POINT<input aria-label="Phrase OUT point" type="range" min={0.12} max={selectedClip.duration} step={0.05} value={rangeEnd} onChange={event => setRangeEnd(Math.max(Number(event.target.value), rangeStart + 0.12))}/></label>
+                </div>
                 <div className="sw-range-actions"><button onClick={setRangeInAtPlayhead}>Set IN at playhead</button><button onClick={setRangeOutAtPlayhead}>Set OUT at playhead</button><button onClick={() => { setRangeStart(0); setRangeEnd(selectedClip.duration); }}>Whole phrase</button></div>
                 <small>Octave doubles and instrument re-voicing will be created only in this time range. The source clip remains unchanged.</small>
               </div>
@@ -1113,8 +1257,8 @@ export function StudioWorkspace() {
               <div className="sw-fade-grid"><div><label>FADE IN <b>{selectedClip.fadeIn.toFixed(1)}s</b></label><input type="range" min={0} max={Math.min(12, selectedClip.duration)} step={0.1} value={selectedClip.fadeIn} onChange={event => changeClip(selectedTrack.id, selectedClip.id, { fadeIn: Math.min(Number(event.target.value), selectedClip.duration - selectedClip.fadeOut) })}/></div><div><label>FADE OUT <b>{selectedClip.fadeOut.toFixed(1)}s</b></label><input type="range" min={0} max={Math.min(12, selectedClip.duration)} step={0.1} value={selectedClip.fadeOut} onChange={event => changeClip(selectedTrack.id, selectedClip.id, { fadeOut: Math.min(Number(event.target.value), selectedClip.duration - selectedClip.fadeIn) })}/></div></div>
             </> : <div className="sw-empty-inspector"><span>✦</span><strong>Empty slot or no phrase selected</strong><p>Add a recording here, or select an existing phrase in the timeline. The slot tools remain available below.</p></div>}
             {selectedCategory === "vocals" && <div className="sw-tool-card vocal-tool"><span className="sw-eyebrow">FORMANT-PRESERVING OCTAVE</span><h3>Vocal harmony</h3><p>Render a true octave double while retaining the voice's formant character.</p><label>DESTINATION SLOT</label><select value={targetVocalIndex} onChange={event => setTargetVocalIndex(Number(event.target.value))}>{Array.from({ length: 8 }, (_, index) => index).filter(index => index > 0 && index !== selectedTrack.slotIndex).map(index => <option key={index} value={index}>{`Vocal ${index + 1}`}</option>)}</select><div className="sw-octave-buttons"><button disabled={busy || !selectedClip} onClick={() => void createVocalOctave(-12)}>−1 OCT</button><button disabled={busy || !selectedClip} onClick={() => void createVocalOctave(0)}>0 · DOUBLE</button><button disabled={busy || !selectedClip} onClick={() => void createVocalOctave(12)}>＋1 OCT</button></div><small>{selectedClip ? "Octave renders use Rubber Band formant preservation. The source phrase stays untouched." : "Select a vocal phrase to enable octave rendering."}</small></div>}
-            {selectedCategory === "melodic" && <div className="sw-tool-card instrument-tool"><span className="sw-eyebrow">INDIAN INSTRUMENT RE-VOICE</span><h3>Instrument and pitch</h3><p>Transpose a clip or render the selected melody phrase with another Indian instrument.</p><div className="sw-control-pair"><label>TRANSPOSE <b>{selectedClip ? `${selectedClip.pitchShift > 0 ? "+" : ""}${selectedClip.pitchShift} st` : "—"}</b></label><input type="range" min={-12} max={12} step={1} value={selectedClip?.pitchShift ?? 0} disabled={!selectedClip} onChange={event => { if (selectedClip) changeClip(selectedTrack.id, selectedClip.id, { pitchShift: Number(event.target.value) }); }}/></div><label>RENDER INTO SLOT</label><select value={targetInstrumentIndex} onChange={event => setTargetInstrumentIndex(Number(event.target.value))}>{Array.from({ length: 4 }, (_, index) => index).filter(index => index > 0 && index !== selectedTrack.slotIndex).map(index => <option key={index} value={index}>{`Instrument ${index + 1}`}</option>)}</select><label>INSTRUMENT CHOICE</label><select value={targetInstrumentId} onChange={event => setTargetInstrumentId(event.target.value)}>{melodyInstruments.map(instrument => <option key={instrument.id} value={instrument.id}>{instrument.name}{instrument.stand_in ? " · GM stand-in" : ""}</option>)}</select><button className="sw-tool-primary" disabled={busy || !selectedClip} onClick={() => void convertSelectedPhrase()}>✧ Render phrase as instrument</button><small>{selectedClip ? (instruments.find(instrument => instrument.id === targetInstrumentId)?.stand_in ? "This instrument currently uses a General MIDI stand-in, not a recorded Indian instrument sample. Choose a clean melody phrase; full-song mixes cannot be separated into a single instrument by renaming a stem." : "Best for a clean, isolated melody phrase. A mixed full-song stem is not an isolated sitar or flute.") : "Select a melody phrase to enable instrument rendering."}</small></div>}
-            {selectedCategory === "percussion" && <div className="sw-tool-card percussion-tool"><span className="sw-eyebrow">RHYTHM-SYNCED REPLACEMENT</span><h3>Percussion choice</h3><p>Generate a taal-aligned percussion phrase in this slot.</p><label>PERCUSSION INSTRUMENT</label><select value={targetPercussionId} onChange={event => setTargetPercussionId(event.target.value)}>{percussionInstruments.map(instrument => <option key={instrument.id} value={instrument.id}>{instrument.name}</option>)}</select><div className="sw-note-card">{currentTaal?.name ?? "Taal will be detected automatically"} · {activeBoard?.bpm.toFixed(1)} BPM<small>{activeBoard?.taalSource === "auto" ? `Automatic rhythm estimate · ${Math.round((activeBoard.taalConfidence ?? 0) * 100)}% match${(activeBoard.taalConfidence ?? 0) < 0.42 ? " · listen-check grouping" : ""}` : "SwarCraft analyses the imported song. No manual taal selection is required."} Four bars, aligned to the next cycle.</small></div><button className="sw-tool-primary" disabled={busy || importing || !activeBoard?.sourceAssetId} onClick={() => void generateSyncedPercussion()}>◈ Detect rhythm & generate tabla</button></div>}
+            {selectedCategory === "melodic" && <div className="sw-tool-card instrument-tool"><span className="sw-eyebrow">INDIAN INSTRUMENT RE-VOICE</span><h3>Instrument and pitch</h3><p>Transcribe only the IN/OUT range from the selected melodic clip, then render it into a separate instrument slot.</p><div className="sw-control-pair"><label>TRANSPOSE <b>{selectedClip ? `${selectedClip.pitchShift > 0 ? "+" : ""}${selectedClip.pitchShift} st` : "—"}</b></label><input type="range" min={-12} max={12} step={1} value={selectedClip?.pitchShift ?? 0} disabled={!selectedClip} onChange={event => { if (selectedClip) changeClip(selectedTrack.id, selectedClip.id, { pitchShift: Number(event.target.value) }); }}/></div><label>RENDER INTO SLOT</label><select value={targetInstrumentIndex} onChange={event => setTargetInstrumentIndex(Number(event.target.value))}>{Array.from({ length: 4 }, (_, index) => index).filter(index => index > 0 && index !== selectedTrack.slotIndex).map(index => <option key={index} value={index}>{`Instrument ${index + 1}`}</option>)}</select><label>INSTRUMENT CHOICE</label><select value={targetInstrumentId} onChange={event => setTargetInstrumentId(event.target.value)}>{melodyInstruments.map(instrument => <option key={instrument.id} value={instrument.id}>{instrument.name}{instrument.stand_in ? " · GM stand-in" : ""}</option>)}</select><button className="sw-tool-primary" disabled={busy || !selectedClip || !targetInstrumentTrack} onClick={() => void convertSelectedPhrase()}>✧ Render selected phrase into slot</button><small>{selectedClip ? (instruments.find(instrument => instrument.id === targetInstrumentId)?.stand_in ? "This instrument uses a General MIDI stand-in. Transcription is best from a clean, isolated melody phrase; a broad mixed stem cannot reveal a single instrument perfectly." : "The renderer keeps detected note attacks and only writes notes within the chosen instrument's playable range.") : "Select a melodic clip, then adjust IN and OUT in the range panel above."}</small></div>}
+            {selectedCategory === "percussion" && <div className="sw-tool-card percussion-tool"><span className="sw-eyebrow">REAL TABLA SOUND FONT · THEKA GRID</span><h3>Tabla and rhythm</h3><p>Generate a recognisable theka from the selected taal, inside a precise song-time range and into a separate percussion slot.</p><label>GENERATE INTO SLOT</label><select value={targetPercussionIndex} onChange={event => setTargetPercussionIndex(Number(event.target.value))}>{Array.from({ length: 3 }, (_, index) => index).filter(index => index > 0 && index !== selectedTrack.slotIndex).map(index => <option key={index} value={index}>{`Percussion ${index + 1}`}</option>)}</select><label>PERCUSSION SOUND</label><select value={targetPercussionId} onChange={event => setTargetPercussionId(event.target.value)}>{percussionInstruments.map(instrument => <option key={instrument.id} value={instrument.id}>{instrument.name}{instrument.stand_in ? " · GM stand-in" : ""}</option>)}</select><div className="sw-range-card sw-percussion-range"><div className="sw-range-heading"><strong>GENERATE ONLY THIS TIMELINE RANGE</strong><span>{formatTime(Math.max(0, percussionRangeEnd - percussionRangeStart))}</span></div><div className="sw-range-inputs"><label>IN · SONG SEC<input type="number" min={0} max={899} step={0.1} value={Number(percussionRangeStart.toFixed(2))} onChange={event => setPercussionRangeStart(Math.max(0, Math.min(percussionRangeEnd - 0.5, Number(event.target.value) || 0)))}/></label><label>OUT · SONG SEC<input type="number" min={0.5} max={900} step={0.1} value={Number(percussionRangeEnd.toFixed(2))} onChange={event => setPercussionRangeEnd(Math.max(percussionRangeStart + 0.5, Math.min(900, Number(event.target.value) || percussionRangeStart + 0.5)))}/></label></div><div className="sw-range-sliders"><label>IN POINT<input aria-label="Tabla IN point" type="range" min={0} max={Math.max(0.5, Math.min(899, Math.max(audioDuration, percussionRangeEnd) - 0.5))} step={0.1} value={Math.min(percussionRangeStart, Math.max(0.5, Math.min(899, Math.max(audioDuration, percussionRangeEnd) - 0.5)))} onChange={event => setPercussionRangeStart(Math.min(Number(event.target.value), percussionRangeEnd - 0.5))}/></label><label>OUT POINT<input aria-label="Tabla OUT point" type="range" min={0.5} max={Math.min(900, Math.max(audioDuration, percussionRangeEnd))} step={0.1} value={percussionRangeEnd} onChange={event => setPercussionRangeEnd(Math.max(percussionRangeStart + 0.5, Number(event.target.value)))}/></label></div><div className="sw-range-actions"><button onClick={() => setPercussionRangeStart(Math.min(percussionRangeEnd - 0.5, Math.max(0, playhead)))}>Set IN at playhead</button><button onClick={() => setPercussionRangeEnd(Math.min(900, Math.max(percussionRangeStart + 0.5, playhead)))}>Set OUT at playhead</button></div></div><div className="sw-note-card">{currentTaal?.name ?? "Taal not analysed yet"} · {Number(activeBoard?.bpm ?? 120).toFixed(1)} BPM<small>{activeBoard?.taalSource === "manual" ? "Manual taal selected." : activeBoard?.taalSource === "auto" ? `Automatic estimate · ${Math.round((activeBoard.taalConfidence ?? 0) * 100)}% confidence.` : "SwarCraft will analyse the imported song first."} Tabla will start on the next complete taal cycle within the selected range.</small></div>{(activeBoard?.taalSource === "manual" || (activeBoard?.taalSource === "auto" && (activeBoard.taalConfidence ?? 0) < 0.80)) && <div className="sw-taal-manual"><label>{activeBoard?.taalSource === "manual" ? "MANUAL TAAL · CHANGE OR PREVIEW" : `LOW CONFIDENCE · ${Math.round((activeBoard?.taalConfidence ?? 0) * 100)}% · CHOOSE TAAL`}</label><select value={activeBoard?.taalSource === "manual" ? (activeBoard.taalId ?? "") : ""} onChange={event => { const taalId = event.target.value; if (!taalId) return; changeBoard({ taalId, taalSource: "manual" }); void playTaalPreviewSample(taalId); }}><option value="">Choose a taal · selection plays sample</option>{taals.map(taal => <option key={taal.id} value={taal.id}>{taal.name} · {taal.matras} matras</option>)}</select><small>{previewingTaalId ? `Playing ${taals.find(item => item.id === previewingTaalId)?.name ?? "taal"} sample…` : "Select any taal to hear one full cycle using the recorded tabla soundfont."}</small></div>}<button className="sw-tool-primary" disabled={busy || importing || !activeBoard?.sourceAssetId || !targetPercussionTrack} onClick={() => void generateSyncedPercussion()}>◈ Generate tabla in selected slot</button><small>Automatic taal is accepted only at 80% confidence or higher. Below that, choose a taal and listen to its sample before generating. The source slot is preserved.</small></div>}
           </> : <div className="sw-empty-inspector"><span>✦</span><strong>Select a slot</strong><p>Choose a lane to add or edit audio.</p></div>}
           <input ref={laneInputRef} type="file" accept="audio/*,.m4a,.mp3,.wav,.flac,.ogg" hidden onChange={event => pickFile(laneInputRef.current, event.target.files?.[0] ?? null)}/>
           <input ref={replaceInputRef} type="file" accept="audio/*,.m4a,.mp3,.wav,.flac,.ogg" hidden onChange={event => pickFile(replaceInputRef.current, event.target.files?.[0] ?? null)}/>

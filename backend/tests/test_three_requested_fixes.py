@@ -2,7 +2,14 @@ from __future__ import annotations
 
 import numpy as np
 
-from swarcraft.core.schemas import Soundboard
+from pathlib import Path
+
+import mido
+
+from swarcraft.core.schemas import Soundboard, TaalRequest, TaalPreviewRequest
+from swarcraft.services.catalogue import instrument
+from swarcraft.services.music import notes_to_midi
+from swarcraft.services.taal import generate_bol_events
 from swarcraft.services.audio import (
     _decode_polyphonic_note_activations,
     detect_taal_from_beat_strengths,
@@ -72,3 +79,69 @@ def test_soundboard_schema_persists_auto_taal_metadata() -> None:
     assert board.taalId == "dadra"
     assert board.taalConfidence == 0.73
     assert board.taalSource == "auto"
+
+
+def test_monophonic_lead_decoder_reduces_simultaneous_octave_harmonic() -> None:
+    frames = np.zeros((180, 88), dtype=np.float32)
+    onsets = np.zeros_like(frames)
+    # A monophonic bansuri line should not turn a simultaneous octave harmonic
+    # into a second melody note.
+    frames[10:140, 60 - 21] = 0.82
+    frames[10:140, 72 - 21] = 0.62
+    onsets[10, 60 - 21] = 0.95
+    onsets[10, 72 - 21] = 0.90
+
+    notes = _decode_polyphonic_note_activations(
+        frames, onsets, 0.01, 1.8, min_pitch=48, max_pitch=84, max_polyphony=1
+    )
+    assert [note["pitch"] for note in notes] == [60]
+
+
+def test_polyphonic_decoder_does_not_octave_wrap_out_of_range_notes() -> None:
+    frames = np.zeros((120, 88), dtype=np.float32)
+    onsets = np.zeros_like(frames)
+    # MIDI 96 is above this selected instrument's maximum 84.
+    frames[8:90, 96 - 21] = 0.9
+    onsets[8, 96 - 21] = 0.95
+    notes = _decode_polyphonic_note_activations(
+        frames, onsets, 0.01, 1.2, min_pitch=48, max_pitch=84
+    )
+    assert notes == []
+
+
+def test_tabla_theka_uses_actual_sf2_bol_keys_and_full_default_pattern() -> None:
+    tabla = instrument("tabla")
+    assert tabla["file"] == "Tabla.sf2"
+    assert tabla["midi_channel"] == 0
+    assert tabla["playable_range"] == [60, 88]
+    events = generate_bol_events("keherva", tabla, 120, bars=2, tonic=60)
+    # Eight matras per cycle, with all strokes present in both cycles.
+    assert len({event.matra for event in events}) == 16
+    assert all(event.start >= 0 and event.end > event.start for event in events)
+    assert all(60 <= event.pitch <= 88 for event in events)
+    first_dha = [event.pitch for event in events if event.bol == "Dha" and event.matra == 0]
+    assert first_dha == [73, 82]
+
+
+def test_tabla_midi_uses_sample_keys_on_melodic_channel(tmp_path: Path) -> None:
+    midi_path = tmp_path / "tabla.mid"
+    notes_to_midi(
+        [{"start": 0.0, "end": 0.25, "pitch": 73, "velocity": 96, "bol": "Ge", "bends": []}],
+        "tabla", midi_path, bpm=120,
+    )
+    midi = mido.MidiFile(midi_path)
+    messages = [message for track in midi.tracks for message in track]
+    assert any(message.type == "program_change" and message.channel == 0 and message.program == 0 for message in messages)
+    assert any(message.type == "note_on" and message.channel == 0 and message.note == 73 for message in messages)
+    assert not any(message.type == "note_on" and message.channel == 9 for message in messages)
+
+
+def test_taal_request_accepts_exact_phrase_duration() -> None:
+    request = TaalRequest(
+        project_id="project", taal_id="keherva", bpm=120, bars=2,
+        duration_seconds=3.25, target_track_id="percussion-destination",
+        variation=False,
+    )
+    assert request.duration_seconds == 3.25
+    preview = TaalPreviewRequest(taal_id="dadra", bpm=108)
+    assert preview.taal_id == "dadra"

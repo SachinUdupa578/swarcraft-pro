@@ -1,0 +1,98 @@
+/* SWARCRAFT-SUBTLE-BOX-EDGES v2
+   1px quiet colour-shifting perimeter for framed panels/cards only.
+   No clip, waveform, lane-label, button, text, toast, or progress effects. */
+@property --sw-subtle-box-edge-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes sw-subtle-box-edge-cycle {
+  to { --sw-subtle-box-edge-angle: 360deg; }
+}
+
+/* Framed UI surfaces only. The gradient is masked to the outer 1px ring. */
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-category-group,
+  .sw-inspector-slot,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-mixer-strip
+) {
+  position: relative;
+}
+
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-category-group,
+  .sw-inspector-slot,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-mixer-strip
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--sw-subtle-box-edge-angle),
+    rgba(84, 200, 255, .58) 0deg,
+    rgba(138, 140, 255, .58) 110deg,
+    rgba(167, 139, 250, .58) 190deg,
+    rgba(255, 101, 197, .50) 280deg,
+    rgba(84, 200, 255, .58) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .28;
+  filter: none;
+  box-shadow: none;
+  pointer-events: none;
+  animation: sw-subtle-box-edge-cycle 32s linear infinite;
+}
+
+/* The three large studio frames already have their own moving perimeter.
+   Quiet that existing edge rather than drawing a second border over it. */
+.sw-arrangement-panel::before,
+.sw-inspector::before,
+.sw-mixer-drawer::before {
+  opacity: .22 !important;
+  animation-duration: 32s !important;
+  filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .sw-topbar,
+    .sw-deckbar,
+    .sw-transport-panel,
+    .sw-deck-tab,
+    .sw-board-transport-card,
+    .sw-category-group,
+    .sw-inspector-slot,
+    .sw-tool-card,
+    .sw-range-card,
+    .sw-note-card,
+    .sw-mixer-strip
+  )::before,
+  .sw-arrangement-panel::before,
+  .sw-inspector::before,
+  .sw-mixer-drawer::before {
+    animation: none !important;
+  }
+}

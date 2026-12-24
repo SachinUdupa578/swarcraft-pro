@@ -714,3 +714,560 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline-offset
 @media (max-width: 900px) {
   .sw-taal-control.sw-taal-auto { min-width: 0; }
 }
+
+
+/* Phrase selection and sampled-taal controls. */
+.sw-range-sliders { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:9px; }
+.sw-range-sliders label { display:grid; gap:4px; min-width:0; color:#8f9bb9; font-size:7px; font-weight:850; letter-spacing:.08em; }
+.sw-range-sliders input[type=range] { width:100%; min-width:0; accent-color:#54c8ff; }
+.sw-taal-manual { display:grid; gap:6px; margin-top:10px; padding:10px; border:1px solid rgba(255,101,197,.34); border-radius:9px; background:linear-gradient(135deg,rgba(255,101,197,.07),rgba(167,139,250,.06)); }
+.sw-taal-manual>label { margin:0!important; color:#ffc4e7!important; font-size:8px!important; letter-spacing:.09em; }
+.sw-taal-manual select { width:100%; min-width:0; height:32px; padding:0 8px; border:1px solid rgba(255,101,197,.28); border-radius:7px; color:#fff1fa; background:#171322; font-size:9px; }
+.sw-taal-manual small { margin:0; color:#b7a9bd; font-size:8px; line-height:1.5; }
+.sw-percussion-range { margin-top:12px; }
+
+/* SWARCRAFT BLACK STUDIO UI v2 BEGIN
+   Matte black surfaces, restrained accents, precise layout and quiet perimeter animation. */
+:root {
+  color-scheme: dark;
+  --sw-bg: #000000;
+  --sw-panel: #080808;
+  --sw-panel2: #0d0d0e;
+  --sw-line: #202024;
+  --sw-text: #f2f2f4;
+  --sw-muted: #92929b;
+  --sw-purple: #a994ff;
+  --sw-blue: #77c9e8;
+  --sw-pink: #d88fb9;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: #000000 !important;
+}
+
+body {
+  color: #eeeeef;
+}
+
+.sw-shell {
+  background: #000000 !important;
+  color: #f2f2f4 !important;
+}
+
+/* Remove all ambient colour haze behind the workstation. */
+.sw-shell::before {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+/* Matte-black top-level chrome. */
+.sw-topbar,
+.sw-deckbar,
+.sw-transport-panel,
+.sw-statusbar {
+  background: #030303 !important;
+  border-color: #1b1b1e !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.sw-topbar::after {
+  height: 1px !important;
+  background: #202024 !important;
+  animation: none !important;
+}
+
+.sw-arrangement-panel,
+.sw-inspector,
+.sw-mixer-drawer {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border: 1px solid #242428 !important;
+  border-radius: 12px !important;
+  background: #070707 !important;
+  box-shadow: none !important;
+}
+
+.sw-studio-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 356px) !important;
+  gap: 13px !important;
+  padding: 13px 16px 11px !important;
+  background: #000000 !important;
+}
+
+/* Neutral grid and timeline surfaces; keep waveform and clip colours intact. */
+.sw-section-heading,
+.sw-inspector-head,
+.sw-inspector-section,
+.sw-inspector-actions,
+.sw-timeline-footer,
+.sw-lane,
+.sw-category-group {
+  border-color: #1d1d20 !important;
+}
+
+.sw-section-heading,
+.sw-inspector-head {
+  background: #070707 !important;
+}
+
+.sw-ruler,
+.sw-ruler-label,
+.sw-lane-label {
+  background: #080808 !important;
+  border-color: #1d1d20 !important;
+}
+
+.sw-lane-track,
+.sw-ruler-measures {
+  background-color: #070707 !important;
+  background-image: linear-gradient(to right, rgba(255,255,255,.028) 1px, transparent 1px) !important;
+}
+
+.sw-timeline-footer {
+  background: #050505 !important;
+}
+
+/* Decks retain their identity, but no longer cast large coloured glows. */
+.sw-deck-tab,
+.sw-board-transport-card {
+  background: #090909 !important;
+  border-color: #252529 !important;
+  box-shadow: none !important;
+}
+
+.sw-deck-tab.active,
+.sw-deck-tab.deck-b.active {
+  background: #0d0d0e !important;
+  border-color: #39353f !important;
+  box-shadow: inset 0 -1px 0 rgba(169,148,255,.24) !important;
+}
+
+.sw-board-transport-card.is-playing,
+.sw-board-transport-card.deck-b.is-playing {
+  border-color: #37343f !important;
+  box-shadow: inset 0 0 0 1px rgba(169,148,255,.08) !important;
+  animation: none !important;
+}
+
+/* Low-profile controls. Preserve the distinctive play button colour. */
+.sw-quiet-button,
+.sw-secondary-button,
+.sw-toolbar-actions button,
+.sw-timeline-footer button,
+.sw-inspector-actions button,
+.sw-clip-mini-actions button,
+.sw-range-actions button,
+.sw-lane-buttons button,
+.sw-board-select,
+.sw-project-switcher {
+  border-color: #29292e !important;
+  color: #d0d0d6 !important;
+  background: #101012 !important;
+  box-shadow: none !important;
+}
+
+.sw-export-button,
+.sw-primary-button {
+  border-color: rgba(169,148,255,.34) !important;
+  color: #efedfa !important;
+  background: #111014 !important;
+  box-shadow: inset 0 0 0 1px rgba(169,148,255,.035) !important;
+}
+
+.sw-quiet-button:hover,
+.sw-secondary-button:hover,
+.sw-toolbar-actions button:hover,
+.sw-timeline-footer button:hover,
+.sw-inspector-actions button:hover,
+.sw-clip-mini-actions button:hover,
+.sw-range-actions button:hover {
+  border-color: #514b5d !important;
+  color: #ffffff !important;
+  background: #151419 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.sw-brand-mark {
+  border-color: rgba(169,148,255,.38) !important;
+  background: #0b0a0d !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.sw-transport-play,
+.sw-board-transport-card .sw-transport-play {
+  box-shadow: 0 0 0 1px rgba(169,148,255,.07) !important;
+}
+
+.sw-inspector-dot,
+.sw-slot-icon,
+.sw-empty-inspector > span,
+.sw-live-dot,
+.sw-statusbar i,
+.sw-processing-pulse {
+  box-shadow: none !important;
+}
+
+/* Inspector: every nested control stays inside the panel's content box. */
+.sw-inspector {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 0 14px 14px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #343439 #080808;
+  contain: none !important;
+}
+
+.sw-inspector,
+.sw-inspector * {
+  box-sizing: border-box !important;
+  min-width: 0;
+}
+
+.sw-inspector > * {
+  width: 100%;
+  max-width: 100% !important;
+  flex: 0 0 auto;
+}
+
+.sw-inspector-slot {
+  display: grid !important;
+  grid-template-columns: 36px minmax(0, 1fr) !important;
+  align-items: center;
+  gap: 10px;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 10px 0 0 !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+  border: 1px solid #252529 !important;
+  border-radius: 9px !important;
+  background: #0a0a0b !important;
+  box-shadow: none !important;
+}
+
+.sw-inspector-slot > div {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden;
+}
+
+.sw-inspector-slot strong,
+.sw-inspector-slot small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-inspector-slot strong {
+  color: #ededf0 !important;
+  font-size: 11px;
+}
+
+.sw-inspector-slot small {
+  color: #85858e !important;
+}
+
+.sw-slot-icon {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  flex: 0 0 34px !important;
+  border: 1px solid #37323f !important;
+  border-radius: 8px !important;
+  color: #c1aaff !important;
+  background: #111014 !important;
+}
+
+.sw-inspector-actions {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch;
+  gap: 6px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 10px 0 !important;
+  overflow: hidden;
+}
+
+.sw-inspector-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 32px;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 6px 4px !important;
+  border-radius: 7px !important;
+  font-size: 8px !important;
+  line-height: 1.2 !important;
+  text-align: center;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.sw-slot-mute-toggle {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 32px;
+  margin: 8px 0 2px !important;
+  padding: 7px 9px !important;
+  box-sizing: border-box !important;
+  white-space: normal;
+}
+
+.sw-inspector-section,
+.sw-tool-card,
+.sw-range-card,
+.sw-note-card,
+.sw-clip-controls,
+.sw-fade-grid {
+  width: 100%;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.sw-tool-card,
+.sw-range-card,
+.sw-note-card {
+  border-color: #252529 !important;
+  border-radius: 9px !important;
+  background: #0a0a0b !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.sw-tool-card select,
+.sw-range-inputs input,
+.sw-inspector input:not([type="range"]),
+.sw-inspector select,
+.sw-inspector textarea {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  color: #eeeeef !important;
+  border-color: #29292e !important;
+  background: #101012 !important;
+}
+
+.sw-inspector input[type="range"],
+.sw-tool-card input[type="range"] {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-inline: 0 !important;
+  accent-color: #a994ff;
+}
+
+.sw-tool-primary {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 34px;
+  padding: 7px 9px !important;
+  border-color: #4b405e !important;
+  color: #e8e0f8 !important;
+  background: #121016 !important;
+  box-shadow: none !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sw-tool-primary:hover:not(:disabled) {
+  border-color: #625576 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.sw-empty-inspector {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-inline: 10px !important;
+}
+
+/* 1px quiet perimeter animation. It is masked to the frame edge only. */
+@property --sw-black-edge-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes sw-black-edge-cycle {
+  to { --sw-black-edge-angle: 360deg; }
+}
+
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-arrangement-panel,
+  .sw-inspector,
+  .sw-mixer-drawer,
+  .sw-category-group,
+  .sw-inspector-slot,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-mixer-strip
+) {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-arrangement-panel,
+  .sw-inspector,
+  .sw-mixer-drawer,
+  .sw-category-group,
+  .sw-inspector-slot,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-mixer-strip
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--sw-black-edge-angle),
+    rgba(128, 139, 150, .50),
+    rgba(151, 139, 163, .46) 35%,
+    rgba(132, 148, 148, .44) 70%,
+    rgba(153, 132, 148, .42),
+    rgba(128, 139, 150, .50)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .16;
+  filter: none;
+  box-shadow: none;
+  pointer-events: none;
+  animation: sw-black-edge-cycle 36s linear infinite;
+}
+
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-category-group,
+  .sw-inspector-slot,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-mixer-strip
+) > * {
+  position: relative;
+  z-index: 1;
+}
+
+.sw-arrangement-panel > *,
+.sw-inspector > *,
+.sw-mixer-drawer > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Keep the panel's normal scroll/overflow behaviour; no paint containment. */
+.sw-arrangement-panel,
+.sw-inspector,
+.sw-mixer-drawer {
+  contain: none !important;
+}
+
+@media (max-width: 1150px) {
+  .sw-studio-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(275px, 310px) !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .sw-shell {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+    background: #000000 !important;
+  }
+  .sw-studio-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-height: 0;
+  }
+  .sw-arrangement-panel {
+    min-height: 640px;
+  }
+  .sw-inspector {
+    min-height: 380px;
+    max-height: none;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+  }
+}
+
+@media (max-width: 580px) {
+  .sw-studio-grid {
+    padding: 9px !important;
+  }
+  .sw-inspector {
+    padding-inline: 12px !important;
+  }
+  .sw-inspector-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .sw-topbar,
+    .sw-deckbar,
+    .sw-transport-panel,
+    .sw-deck-tab,
+    .sw-board-transport-card,
+    .sw-arrangement-panel,
+    .sw-inspector,
+    .sw-mixer-drawer,
+    .sw-category-group,
+    .sw-inspector-slot,
+    .sw-tool-card,
+    .sw-range-card,
+    .sw-note-card,
+    .sw-mixer-strip
+  )::before {
+    animation: none !important;
+  }
+}
+/* SWARCRAFT BLACK STUDIO UI v2 END */

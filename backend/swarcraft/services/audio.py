@@ -603,12 +603,20 @@ def _decode_polyphonic_note_activations(
     *,
     frame_threshold: float = 0.30,
     onset_threshold: float = 0.52,
-    minimum_note_seconds: float = 0.075,
+    minimum_note_seconds: float = 0.10,
+    min_pitch: int = 24,
+    max_pitch: int = 108,
+    max_polyphony: int = 4,
 ) -> list[dict[str, Any]]:
-    """Decode independent pitch tracks from Basic Pitch frame/onset matrices.
+    """Decode Basic Pitch heads into onset-backed, polyphonic MIDI events.
 
-    Unlike a frame-wise argmax, this keeps simultaneous pitches active, so
-    chord tones and overlapping notes survive transcription.
+    This follows the structure of Spotify Basic Pitch's polyphonic decoder:
+    note starts come from local maxima in the onset head (plus inferred onsets
+    from frame-energy rises), frame activations determine note duration, and
+    neighbouring semitone bins are suppressed while a note is claimed. The
+    previous implementation accepted any long frame activation, even when the
+    onset head said no note had started; this made harmonics and sustained
+    accompaniment turn into random MIDI notes.
     """
     frames = np.asarray(frame_activations, dtype=np.float32)
     onsets = np.asarray(onset_activations, dtype=np.float32)
@@ -616,70 +624,152 @@ def _decode_polyphonic_note_activations(
         raise RuntimeError("Basic Pitch note activations must have shape frames × 88 pitches")
     if onsets.ndim != 2 or onsets.shape[1] < 88:
         raise RuntimeError("Basic Pitch onset activations must have shape frames × 88 pitches")
-    frame_count = min(frames.shape[0], onsets.shape[0], int(math.ceil(duration / frame_seconds)))
-    frames = np.nan_to_num(frames[:frame_count, :88], nan=0.0, posinf=0.0, neginf=0.0)
-    onsets = np.nan_to_num(onsets[:frame_count, :88], nan=0.0, posinf=0.0, neginf=0.0)
-    minimum_frames = max(4, int(math.ceil(minimum_note_seconds / frame_seconds)))
-    notes: list[dict[str, Any]] = []
+    if frame_seconds <= 0 or duration <= 0:
+        raise ValueError("Decoder frame size and duration must be positive")
+    if not 21 <= min_pitch <= max_pitch <= 108:
+        raise ValueError("Instrument pitch range must stay inside Basic Pitch MIDI range 21..108")
+    if not 1 <= max_polyphony <= 8:
+        raise ValueError("Instrument max_polyphony must be between 1 and 8")
 
-    for pitch_index in range(88):
-        values = frames[:, pitch_index]
-        attack = onsets[:, pitch_index]
-        active = values >= frame_threshold
+    frame_count = min(
+        frames.shape[0],
+        onsets.shape[0],
+        int(math.ceil(duration / frame_seconds)) + 1,
+    )
+    frames = np.nan_to_num(frames[:frame_count, :88], nan=0.0, posinf=0.0, neginf=0.0).copy()
+    onsets = np.nan_to_num(onsets[:frame_count, :88], nan=0.0, posinf=0.0, neginf=0.0).copy()
 
-        # Bridge only tiny activation dropouts (up to two frames), not note gaps.
-        for index in range(1, len(active) - 1):
-            if not active[index] and active[index - 1] and active[index + 1]:
-                active[index] = True
-        for index in range(1, len(active) - 2):
-            if (not active[index] and not active[index + 1]
-                    and active[index - 1] and active[index + 2]):
-                active[index:index + 2] = True
+    # Do not octave-wrap notes outside the destination instrument's playable
+    # range. Wrapping false high harmonics into range was a major source of
+    # apparently unrelated output notes.
+    pitch_numbers = np.arange(21, 109)
+    allowed = (pitch_numbers >= min_pitch) & (pitch_numbers <= max_pitch)
+    frames[:, ~allowed] = 0.0
+    onsets[:, ~allowed] = 0.0
 
-        boundaries = np.diff(np.pad(active.astype(np.int8), (1, 1)))
-        starts = np.flatnonzero(boundaries == 1).tolist()
-        ends = np.flatnonzero(boundaries == -1).tolist()
+    if frame_count < 3 or not np.any(frames >= frame_threshold):
+        return []
 
-        for segment_start, segment_end in zip(starts, ends):
-            if segment_end - segment_start < minimum_frames:
-                continue
-            segment_values = values[segment_start:segment_end]
-            mean_activation = float(np.mean(segment_values))
-            peak_activation = float(np.max(segment_values)) if segment_values.size else 0.0
-            if mean_activation < 0.25 or peak_activation < 0.42:
-                continue
+    # Basic Pitch's inferred onset pass: use sharp rises in frame activation
+    # when the model's onset head is slightly late or understated.
+    inferred_parts: list[np.ndarray] = []
+    for lag in (1, 2):
+        padded = np.concatenate((np.zeros((lag, 88), dtype=np.float32), frames), axis=0)
+        inferred_parts.append(np.maximum(padded[lag:] - padded[:-lag], 0.0))
+    inferred = np.minimum(inferred_parts[0], inferred_parts[1])
+    inferred[:2, :] = 0.0
+    inferred_peak = float(np.max(inferred)) if inferred.size else 0.0
+    onset_peak = float(np.max(onsets)) if onsets.size else 0.0
+    if inferred_peak > 1e-8 and onset_peak > 1e-8:
+        inferred *= onset_peak / inferred_peak
+        onsets = np.maximum(onsets, inferred)
 
-            # Split repeated strikes on the same pitch when the onset head
-            # reports a clear second attack inside a sustained frame segment.
-            attack_peaks: list[int] = []
-            for index in range(segment_start + max(5, minimum_frames // 2), segment_end - 1):
-                if (attack[index] >= onset_threshold and attack[index] >= attack[index - 1]
-                        and attack[index] > attack[index + 1]):
-                    if not attack_peaks or index - attack_peaks[-1] >= minimum_frames:
-                        attack_peaks.append(index)
-            cuts = [segment_start, *attack_peaks, segment_end]
-            for note_start, note_end in zip(cuts, cuts[1:]):
-                if note_end - note_start < minimum_frames:
-                    continue
-                local = values[note_start:note_end]
-                local_mean = float(np.mean(local)) if local.size else 0.0
-                local_peak = float(np.max(local)) if local.size else 0.0
-                if local_mean < 0.25 or local_peak < 0.42:
-                    continue
-                start_seconds = max(0.0, note_start * frame_seconds - 0.012)
-                end_seconds = min(duration, note_end * frame_seconds)
-                if end_seconds - start_seconds < minimum_note_seconds:
-                    continue
-                notes.append({
-                    "start": round(start_seconds, 5),
-                    "end": round(end_seconds, 5),
-                    "pitch": pitch_index + 21,
-                    "velocity": max(48, min(116, int(52 + local_mean * 64))),
-                    "bends": [],
-                })
+    # Local maxima are important: a sustained note activation is not a new
+    # note on every frame. Equal neighbouring peaks are collapsed to the first.
+    peaks = np.zeros_like(onsets, dtype=bool)
+    peaks[1:-1] = (
+        (onsets[1:-1] >= onsets[:-2])
+        & (onsets[1:-1] > onsets[2:])
+        & (onsets[1:-1] >= onset_threshold)
+    )
+    candidate_frames, candidate_pitches = np.where(peaks)
+    if candidate_frames.size == 0:
+        return []
 
-    notes.sort(key=lambda item: (item["start"], item["pitch"]))
-    return notes
+    minimum_frames = max(5, int(math.ceil(minimum_note_seconds / frame_seconds)))
+    energy_tolerance = max(5, int(round(0.10 / frame_seconds)))
+    remaining = frames.copy()
+    candidates = sorted(
+        zip(candidate_frames.tolist(), candidate_pitches.tolist()),
+        key=lambda item: (item[0], item[1]),
+        reverse=True,
+    )
+    events: list[dict[str, Any]] = []
+
+    for note_start, pitch_index in candidates:
+        if note_start >= frame_count - 1:
+            continue
+        if remaining[note_start, pitch_index] < frame_threshold:
+            continue
+
+        cursor = note_start + 1
+        quiet = 0
+        while cursor < frame_count - 1 and quiet < energy_tolerance:
+            if remaining[cursor, pitch_index] < frame_threshold:
+                quiet += 1
+            else:
+                quiet = 0
+            cursor += 1
+        note_end = cursor - quiet
+        if note_end - note_start < minimum_frames:
+            continue
+
+        local = frames[note_start:note_end, pitch_index]
+        if local.size == 0:
+            continue
+        mean_activation = float(np.mean(local))
+        peak_activation = float(np.max(local))
+        if mean_activation < frame_threshold or peak_activation < max(0.42, frame_threshold + 0.12):
+            continue
+
+        start_seconds = max(0.0, note_start * frame_seconds - 0.008)
+        end_seconds = min(duration, note_end * frame_seconds)
+        if end_seconds - start_seconds < minimum_note_seconds:
+            continue
+        midi_pitch = pitch_index + 21
+        if not min_pitch <= midi_pitch <= max_pitch:
+            continue
+
+        events.append({
+            "start": round(start_seconds, 5),
+            "end": round(end_seconds, 5),
+            "pitch": midi_pitch,
+            "velocity": max(45, min(112, int(42 + mean_activation * 82))),
+            "bends": [],
+        })
+
+        # Claim this time/pitch region and its immediate semitone neighbours.
+        # The latter reduces octave/adjacent-bin duplicates while preserving
+        # genuine chord tones that are more than a semitone apart.
+        left = max(0, pitch_index - 1)
+        right = min(87, pitch_index + 1)
+        remaining[note_start:note_end, left:right + 1] = 0.0
+
+    events.sort(key=lambda item: (item["start"], item["pitch"]))
+    if max_polyphony == 1 and events:
+        # Most Indian lead instruments in this catalogue are performed as a
+        # single melodic line. Simultaneous octave/harmonic detections are
+        # reduced to one strongest attack rather than played as random chords.
+        groups: list[list[dict[str, Any]]] = []
+        for event in events:
+            if not groups or event["start"] - groups[-1][0]["start"] > 0.035:
+                groups.append([event])
+            else:
+                groups[-1].append(event)
+        monophonic: list[dict[str, Any]] = []
+        for group in groups:
+            chosen = max(group, key=lambda item: (item["velocity"], -item["pitch"]))
+            chosen = dict(chosen)
+            if monophonic and monophonic[-1]["end"] > chosen["start"]:
+                monophonic[-1]["end"] = chosen["start"]
+            if chosen["end"] - chosen["start"] >= minimum_note_seconds:
+                monophonic.append(chosen)
+        events = monophonic
+    elif max_polyphony < 4 and events:
+        # Cap dense transcriptions for polyphonic instruments. At each onset
+        # cluster keep only the strongest N attacks; the default four voices
+        # preserve ordinary triads and common accompaniment intervals.
+        capped: list[dict[str, Any]] = []
+        groups: list[list[dict[str, Any]]] = []
+        for event in events:
+            if not groups or event["start"] - groups[-1][0]["start"] > 0.035:
+                groups.append([event])
+            else:
+                groups[-1].append(event)
+        for group in groups:
+            capped.extend(sorted(group, key=lambda item: (-item["velocity"], item["pitch"]))[:max_polyphony])
+        events = sorted(capped, key=lambda item: (item["start"], item["pitch"]))
+    return events
 
 
 def transcribe_melody(
@@ -687,6 +777,7 @@ def transcribe_melody(
     supports_bend: bool = True,
     playable_range: list[int] | tuple[int, int] = (24, 108),
     progress_callback: Callable[[str, float], None] | None = None,
+    max_polyphony: int = 4,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Decode media and convert its selected phrase into polyphonic MIDI notes.
 
@@ -698,7 +789,7 @@ def transcribe_melody(
         progress_callback("decoding_instrument_phrase", 5)
     with _decoded_audio(source) as decoded_source:
         return _transcribe_melody_from_wav(
-            decoded_source, supports_bend, playable_range, progress_callback
+            decoded_source, supports_bend, playable_range, progress_callback, max_polyphony
         )
 
 
@@ -707,6 +798,7 @@ def _transcribe_melody_from_wav(
     supports_bend: bool = True,
     playable_range: list[int] | tuple[int, int] = (24, 108),
     progress_callback: Callable[[str, float], None] | None = None,
+    max_polyphony: int = 4,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Transcribe simultaneous Basic Pitch notes, with optional expensive bend tracking."""
     try:
@@ -805,7 +897,16 @@ def _transcribe_melody_from_wav(
     onset_roll = onset_roll[:expected_frames]
     phrase_duration = len(mono) / 22050.0
     notes = _decode_polyphonic_note_activations(
-        piano_roll, onset_roll, frame_seconds, phrase_duration,
+        piano_roll,
+        onset_roll,
+        frame_seconds,
+        phrase_duration,
+        frame_threshold=0.30,
+        onset_threshold=0.52,
+        minimum_note_seconds=0.10,
+        min_pitch=int(playable_range[0]),
+        max_pitch=int(playable_range[1]),
+        max_polyphony=max_polyphony,
     )
 
     if not notes:

@@ -1,0 +1,528 @@
+/* SWARCRAFT BLACK STUDIO UI — v1
+   Matte-black surfaces, restrained accents, 1px quiet perimeter animation,
+   and contained inspector controls. No audio or application logic changes. */
+
+:root {
+  --sw-bg: #000000;
+  --sw-panel: #080808;
+  --sw-panel2: #0d0d0e;
+  --sw-line: #202024;
+  --sw-text: #f2f2f4;
+  --sw-muted: #92929b;
+  --sw-purple: #a994ff;
+  --sw-blue: #77c9e8;
+  --sw-pink: #d88fb9;
+}
+
+html,
+body {
+  background: #000 !important;
+}
+
+.sw-shell {
+  background: #000 !important;
+  color: #f2f2f4;
+}
+
+/* Remove the ambient purple/blue haze that was tinting the entire canvas. */
+.sw-shell::before {
+  display: none !important;
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+/* Flat black chrome. The colour accents remain on controls, not on surfaces. */
+.sw-topbar,
+.sw-deckbar,
+.sw-transport-panel,
+.sw-statusbar {
+  background: #030303 !important;
+  border-color: #1b1b1e !important;
+  backdrop-filter: none;
+}
+
+.sw-arrangement-panel,
+.sw-inspector,
+.sw-mixer-drawer {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #232327 !important;
+  border-radius: 13px;
+  background: #070707 !important;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .48) !important;
+  contain: layout !important;
+}
+
+.sw-studio-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 356px);
+  gap: 13px;
+  padding: 13px 16px 11px;
+}
+
+/* Neutral, legible timeline surfaces. Keep clip colours and waveforms intact. */
+.sw-section-heading,
+.sw-inspector-head,
+.sw-inspector-section,
+.sw-inspector-actions,
+.sw-timeline-footer {
+  border-color: #1d1d20 !important;
+}
+
+.sw-ruler {
+  background: #090909 !important;
+  border-color: #1d1d20 !important;
+}
+
+.sw-ruler-label,
+.sw-lane-label {
+  background: #090909 !important;
+  border-color: #1d1d20 !important;
+}
+
+.sw-lane,
+.sw-category-group {
+  border-color: #17171a !important;
+}
+
+.sw-lane-track,
+.sw-ruler-measures {
+  background-color: #070707 !important;
+  background-image: linear-gradient(to right, rgba(255,255,255,.035) 1px, transparent 1px) !important;
+}
+
+.sw-timeline-footer {
+  background: #050505 !important;
+}
+
+/* Darken deck controls without flattening their clear A/B identity. */
+.sw-deck-tab,
+.sw-board-transport-card {
+  background: #090909 !important;
+  border-color: #252529 !important;
+  box-shadow: none !important;
+}
+
+.sw-deck-tab.active,
+.sw-deck-tab.deck-b.active {
+  background: #0d0d10 !important;
+  border-color: #35313f !important;
+  box-shadow: inset 0 -1px 0 rgba(169,148,255,.28) !important;
+}
+
+.sw-board-transport-card.is-playing,
+.sw-board-transport-card.deck-b.is-playing {
+  border-color: #454052 !important;
+  box-shadow: inset 0 0 0 1px rgba(169,148,255,.10) !important;
+  animation: none !important;
+}
+
+/* Consistent low-profile button treatment. Preserve the play-button colours. */
+.sw-quiet-button,
+.sw-secondary-button,
+.sw-toolbar-actions button,
+.sw-timeline-footer button,
+.sw-inspector-actions button,
+.sw-clip-mini-actions button,
+.sw-range-actions button,
+.sw-lane-buttons button,
+.sw-board-select,
+.sw-project-switcher {
+  border-color: #29292e !important;
+  color: #d0d0d6 !important;
+  background: #101012 !important;
+  box-shadow: none !important;
+}
+
+.sw-export-button,
+.sw-primary-button {
+  border-color: rgba(169,148,255,.38) !important;
+  color: #f0edff !important;
+  background: #111014 !important;
+  box-shadow: inset 0 0 0 1px rgba(169,148,255,.05) !important;
+}
+
+.sw-quiet-button:hover,
+.sw-secondary-button:hover,
+.sw-toolbar-actions button:hover,
+.sw-timeline-footer button:hover,
+.sw-inspector-actions button:hover,
+.sw-clip-mini-actions button:hover,
+.sw-range-actions button:hover {
+  border-color: #5c536f !important;
+  color: #fff !important;
+  background: #151419 !important;
+  box-shadow: none !important;
+  transform: none;
+}
+
+.sw-brand-mark {
+  border-color: rgba(169,148,255,.48) !important;
+  background: #0b0a10 !important;
+  box-shadow: inset 0 0 0 1px rgba(169,148,255,.06) !important;
+}
+
+.sw-transport-play,
+.sw-board-transport-card .sw-transport-play {
+  box-shadow: 0 0 0 2px rgba(169,148,255,.08) !important;
+}
+
+/* Inspector is a self-contained scroll area. Remove paint clipping and give
+   every child a strict width boundary so controls cannot escape the frame. */
+.sw-inspector {
+  padding: 0 15px 16px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3b3942 #080808;
+}
+
+.sw-inspector > *,
+.sw-inspector button,
+.sw-inspector input,
+.sw-inspector select,
+.sw-inspector textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sw-inspector-slot {
+  display: grid !important;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 11px 0 0;
+  padding: 10px 11px !important;
+  overflow: hidden;
+  border: 1px solid #252529 !important;
+  border-radius: 10px;
+  background: #0a0a0b !important;
+}
+
+.sw-inspector-slot > div {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sw-inspector-slot strong {
+  overflow: hidden;
+  color: #ededf0 !important;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-inspector-slot small {
+  overflow: hidden;
+  color: #85858e !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-slot-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-color: #37323f !important;
+  border-radius: 9px;
+  color: #c1aaff !important;
+  background: #111014 !important;
+  box-shadow: none !important;
+}
+
+.sw-inspector-actions {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 0 !important;
+}
+
+.sw-inspector-actions button {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  height: auto !important;
+  padding: 5px 4px !important;
+  border-radius: 7px;
+  font-size: 8px !important;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sw-slot-mute-toggle {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 33px;
+  margin: 8px 0 2px !important;
+  padding: 6px 9px;
+  border-color: #2b3438 !important;
+  color: #a9d8e5 !important;
+  background: #0b1011 !important;
+  box-shadow: none !important;
+}
+
+.sw-slot-mute-toggle:hover {
+  border-color: #465c63 !important;
+  box-shadow: none !important;
+}
+
+.sw-danger-button {
+  border-color: #493036 !important;
+  color: #e5a4ad !important;
+  background: #130d0f !important;
+}
+
+.sw-empty-inspector {
+  width: 100%;
+  min-width: 0;
+  min-height: 136px;
+  margin: 10px 0;
+  padding: 15px 12px !important;
+  border: 1px solid #202024;
+  border-radius: 10px;
+  background: #080808;
+}
+
+.sw-empty-inspector > span {
+  border-color: #393341 !important;
+  color: #c5b2f0 !important;
+  background: #100e13 !important;
+  box-shadow: none !important;
+}
+
+/* Tool cards and range controls are contained panels, not luminous buttons. */
+.sw-tool-card,
+.sw-range-card,
+.sw-note-card,
+.sw-mixer-strip {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border-color: #252529 !important;
+  border-radius: 10px;
+  background: #090909 !important;
+  box-shadow: none !important;
+}
+
+.sw-tool-card {
+  padding: 12px !important;
+  overflow: hidden;
+}
+
+.sw-tool-card:hover,
+.sw-mixer-strip:hover {
+  border-color: #38343f !important;
+  box-shadow: none !important;
+  transform: none;
+}
+
+.sw-tool-card select,
+.sw-range-inputs input,
+.sw-bpm-control input,
+.sw-taal-control select {
+  max-width: 100%;
+  border-color: #29292e !important;
+  color: #ededf0 !important;
+  background: #101012 !important;
+}
+
+.sw-range-card {
+  padding: 11px !important;
+  overflow: hidden;
+}
+
+.sw-range-heading strong,
+.sw-range-heading span {
+  color: #c9c2d8 !important;
+}
+
+.sw-range-inputs,
+.sw-fade-grid,
+.sw-control-pair {
+  min-width: 0;
+}
+
+.sw-tool-primary {
+  width: 100%;
+  max-width: 100%;
+  min-height: 34px;
+  padding-inline: 9px;
+  border-color: #4b405e !important;
+  color: #e8e0f8 !important;
+  background: #121016 !important;
+  box-shadow: none !important;
+}
+
+.sw-tool-primary:hover:not(:disabled) {
+  border-color: #6b5b84 !important;
+  box-shadow: none !important;
+  transform: none;
+}
+
+/* One-pixel, low-contrast colour movement only on framed surfaces.
+   The effect is a perimeter, not an outer glow; buttons and clips are excluded. */
+@property --sw-black-edge-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes sw-black-edge-cycle {
+  to { --sw-black-edge-angle: 360deg; }
+}
+
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-arrangement-panel,
+  .sw-inspector,
+  .sw-mixer-drawer,
+  .sw-inspector-slot,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-mixer-strip
+) {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-arrangement-panel,
+  .sw-inspector,
+  .sw-mixer-drawer,
+  .sw-inspector-slot,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-mixer-strip
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--sw-black-edge-angle),
+    rgba(112, 132, 149, .42),
+    rgba(143, 128, 164, .40) 34%,
+    rgba(126, 145, 149, .38) 68%,
+    rgba(154, 126, 146, .36),
+    rgba(112, 132, 149, .42)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .16;
+  filter: none;
+  box-shadow: none;
+  pointer-events: none;
+  animation: sw-black-edge-cycle 36s linear infinite;
+}
+
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-inspector-slot,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-mixer-strip
+) > * {
+  position: relative;
+  z-index: 1;
+}
+
+.sw-arrangement-panel > *,
+.sw-inspector > *,
+.sw-mixer-drawer > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Avoid paint containment clipping focus rings or child controls at panel edges. */
+.sw-arrangement-panel,
+.sw-inspector,
+.sw-mixer-drawer {
+  contain: layout !important;
+}
+
+@media (max-width: 1150px) {
+  .sw-studio-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(275px, 310px);
+  }
+}
+
+@media (max-width: 900px) {
+  .sw-shell {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+    background: #000 !important;
+  }
+  .sw-studio-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .sw-arrangement-panel {
+    min-height: 640px;
+  }
+  .sw-inspector {
+    min-height: 380px;
+    max-height: none;
+    overflow: visible !important;
+  }
+}
+
+@media (max-width: 580px) {
+  .sw-studio-grid {
+    padding: 9px;
+  }
+  .sw-inspector {
+    padding-inline: 12px !important;
+  }
+  .sw-inspector-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .sw-topbar,
+    .sw-deckbar,
+    .sw-transport-panel,
+    .sw-deck-tab,
+    .sw-board-transport-card,
+    .sw-arrangement-panel,
+    .sw-inspector,
+    .sw-mixer-drawer,
+    .sw-inspector-slot,
+    .sw-tool-card,
+    .sw-range-card,
+    .sw-note-card,
+    .sw-mixer-strip
+  )::before {
+    animation: none !important;
+  }
+}

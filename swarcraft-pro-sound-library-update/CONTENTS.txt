@@ -1,0 +1,8 @@
+README-SOUND-LIBRARY.md 4799 bytes
+apply-sound-library-update.ps1 9600 bytes
+patch/backend/scripts/verify_soundfont_library.py 4206 bytes
+patch/backend/swarcraft/data/instruments.json 12795 bytes
+patch/backend/swarcraft/services/catalogue.py 3142 bytes
+patch/backend/swarcraft/services/music.py 12274 bytes
+patch/backend/tests/test_soundfont_library.py 4848 bytes
+patch/soundfonts/instruments.json 12780 bytes

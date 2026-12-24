@@ -1,0 +1,562 @@
+{
+  "version": 1,
+  "default_soundfont": "/app/soundfonts/GeneralUser-GS.sf2",
+  "instruments": [
+    {
+      "id": "sitar",
+      "name": "Sitar",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 104,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 sampled Sitar preset; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": false,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "shehnai",
+      "name": "Shehnai",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 111,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 sampled Shenai preset; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": false,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "violin",
+      "name": "Violin",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 40,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": false,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "esraj",
+      "name": "Esraj",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 40,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "sarangi",
+      "name": "Sarangi",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 40,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "harmonium",
+      "name": "Harmonium",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 20,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 4
+    },
+    {
+      "id": "bansuri",
+      "name": "Bansuri",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 75,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "santoor",
+      "name": "Santoor",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 15,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 4
+    },
+    {
+      "id": "sarod",
+      "name": "Sarod",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 104,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "veena",
+      "name": "Veena",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 104,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "guitar",
+      "name": "Guitar",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 24,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 sampled Nylon Guitar preset; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": false,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "tanpura",
+      "name": "Tanpura",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 104,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "drone"
+    },
+    {
+      "id": "choir",
+      "name": "Choir",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 52,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "pad"
+    },
+    {
+      "id": "humming",
+      "name": "Humming",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 53,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "pad"
+    },
+    {
+      "id": "shruti-box",
+      "name": "Shruti Box",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 20,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "drone"
+    },
+    {
+      "id": "alaap",
+      "name": "Alaap",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 0,
+      "program": 52,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS v2.0.3; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "pad"
+    },
+    {
+      "id": "tabla",
+      "name": "Tabla",
+      "file": "Tabla.sf2",
+      "bank": 0,
+      "program": 0,
+      "midi_channel": 0,
+      "playable_range": [
+        60,
+        88
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "Tabla.sf2 from ology/Music-Percussion-Tabla; Artistic License 2.0; see Tabla-SOUNDFONT-LICENSE.md",
+      "stand_in": false,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": [
+          73,
+          82
+        ],
+        "Dhin": [
+          73,
+          79
+        ],
+        "Dhi": [
+          73,
+          86
+        ],
+        "Ge": 73,
+        "Na": 75,
+        "Tin": 79,
+        "Ta": 84,
+        "Ka": 68,
+        "Ti": 86,
+        "Tu": 60,
+        "Kat": 84,
+        "Ra": 77,
+        "Ki": 65,
+        "Tha": 82,
+        "Thom": 72,
+        "Nam": 75
+      }
+    },
+    {
+      "id": "dholak",
+      "name": "Dholak",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 120,
+      "program": 0,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 GM drum-kit approximation; not a dedicated Indian drum sample set; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      },
+      "midi_channel": 9
+    },
+    {
+      "id": "mridangam",
+      "name": "Mridangam",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 120,
+      "program": 32,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 GM drum-kit approximation; not a dedicated Indian drum sample set; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      },
+      "midi_channel": 9
+    },
+    {
+      "id": "pakhawaj",
+      "name": "Pakhawaj",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 120,
+      "program": 48,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 GM drum-kit approximation; not a dedicated Indian drum sample set; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      },
+      "midi_channel": 9
+    },
+    {
+      "id": "ghatam",
+      "name": "Ghatam",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 120,
+      "program": 56,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 GM drum-kit approximation; not a dedicated Indian drum sample set; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      },
+      "midi_channel": 9
+    },
+    {
+      "id": "kanjira",
+      "name": "Kanjira",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 120,
+      "program": 40,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 GM drum-kit approximation; not a dedicated Indian drum sample set; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      },
+      "midi_channel": 9
+    },
+    {
+      "id": "dhol",
+      "name": "Dhol",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 120,
+      "program": 16,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 GM drum-kit approximation; not a dedicated Indian drum sample set; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      },
+      "midi_channel": 9
+    },
+    {
+      "id": "manjira",
+      "name": "Manjira",
+      "file": "GeneralUser-GS.sf2",
+      "bank": 120,
+      "program": 8,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "GeneralUser GS 2.0.3 GM drum-kit approximation; not a dedicated Indian drum sample set; see GeneralUser-GS-LICENSE.txt",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      },
+      "midi_channel": 9
+    }
+  ]
+}

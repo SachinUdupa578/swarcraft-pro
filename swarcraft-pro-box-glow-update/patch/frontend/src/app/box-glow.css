@@ -1,0 +1,169 @@
+/* SWARCRAFT-UNIVERSAL-NEON-BOX-EDGES v1
+   Visual-only layer. No layout, audio, transport, or project data changes. */
+@property --sw-box-edge-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes sw-universal-box-edge-cycle {
+  to { --sw-box-edge-angle: 360deg; }
+}
+
+/* These elements are boxes in the studio UI. The border is drawn inside each
+   box so it does not change its dimensions or move neighbouring controls. */
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-section-heading,
+  .sw-category-group,
+  .sw-category-heading,
+  .sw-lane,
+  .sw-inspector-head,
+  .sw-inspector-slot,
+  .sw-inspector-section,
+  .sw-empty-inspector,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-taal-readout,
+  .sw-taal-manual,
+  .sw-bpm-control,
+  .sw-taal-control,
+  .sw-play-mode,
+  .sw-mixer-strip,
+  .sw-audit-inline,
+  .sw-statusbar
+) {
+  position: relative;
+}
+
+:is(
+  .sw-topbar,
+  .sw-deckbar,
+  .sw-transport-panel,
+  .sw-deck-tab,
+  .sw-board-transport-card,
+  .sw-section-heading,
+  .sw-category-group,
+  .sw-category-heading,
+  .sw-lane,
+  .sw-inspector-head,
+  .sw-inspector-slot,
+  .sw-inspector-section,
+  .sw-empty-inspector,
+  .sw-tool-card,
+  .sw-range-card,
+  .sw-note-card,
+  .sw-taal-readout,
+  .sw-taal-manual,
+  .sw-bpm-control,
+  .sw-taal-control,
+  .sw-play-mode,
+  .sw-mixer-strip,
+  .sw-audit-inline,
+  .sw-statusbar
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  padding: 1.35px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--sw-box-edge-angle),
+    #54c8ff 0deg,
+    #8a8cff 82deg,
+    #a78bfa 158deg,
+    #ff65c5 244deg,
+    #54c8ff 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .88;
+  filter: drop-shadow(0 0 3px rgba(84, 200, 255, .28));
+  pointer-events: none;
+  animation: sw-universal-box-edge-cycle 9s linear infinite;
+}
+
+/* These four boxes already have meaningful positioning (sticky, absolute, or
+   fixed). Give them the same edge without changing their positioning mode. */
+:is(.sw-lane-label, .sw-clip, .sw-processing-bar, .sw-toast)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  padding: 1.35px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--sw-box-edge-angle),
+    #54c8ff 0deg,
+    #8a8cff 82deg,
+    #a78bfa 158deg,
+    #ff65c5 244deg,
+    #54c8ff 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .88;
+  filter: drop-shadow(0 0 3px rgba(84, 200, 255, .28));
+  pointer-events: none;
+  animation: sw-universal-box-edge-cycle 9s linear infinite;
+}
+
+/* The three large floating/workspace frames already have their own moving
+   conic-gradient perimeter in globals.css. These rules retain that effect. */
+.sw-arrangement-panel,
+.sw-inspector,
+.sw-mixer-drawer {
+  --sw-edge-angle: 0deg;
+}
+
+/* Let reduced-motion users disable the rotating perimeter. */
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .sw-topbar,
+    .sw-deckbar,
+    .sw-transport-panel,
+    .sw-deck-tab,
+    .sw-board-transport-card,
+    .sw-section-heading,
+    .sw-category-group,
+    .sw-category-heading,
+    .sw-lane,
+    .sw-lane-label,
+    .sw-clip,
+    .sw-inspector-head,
+    .sw-inspector-slot,
+    .sw-inspector-section,
+    .sw-empty-inspector,
+    .sw-tool-card,
+    .sw-range-card,
+    .sw-note-card,
+    .sw-taal-readout,
+    .sw-taal-manual,
+    .sw-bpm-control,
+    .sw-taal-control,
+    .sw-play-mode,
+    .sw-mixer-strip,
+    .sw-processing-bar,
+    .sw-toast,
+    .sw-audit-inline,
+    .sw-statusbar
+  )::before {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.sw-lane-label, .sw-clip, .sw-processing-bar, .sw-toast)::before {
+    animation: none !important;
+  }
+}

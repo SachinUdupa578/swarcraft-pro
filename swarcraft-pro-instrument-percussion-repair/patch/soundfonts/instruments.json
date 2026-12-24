@@ -1,0 +1,555 @@
+{
+  "version": 1,
+  "default_soundfont": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+  "instruments": [
+    {
+      "id": "sitar",
+      "name": "Sitar",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 104,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "shehnai",
+      "name": "Shehnai",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 111,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "violin",
+      "name": "Violin",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 40,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "esraj",
+      "name": "Esraj",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 40,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "sarangi",
+      "name": "Sarangi (violin stand-in)",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 40,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM violin programme used as a labelled stand-in; install an authentic Sarangi SoundFont for a true Sarangi timbre",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "harmonium",
+      "name": "Harmonium",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 20,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 4
+    },
+    {
+      "id": "bansuri",
+      "name": "Bansuri",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 73,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "santoor",
+      "name": "Santoor",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 15,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 4
+    },
+    {
+      "id": "sarod",
+      "name": "Sarod",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 105,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "veena",
+      "name": "Veena",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 104,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "guitar",
+      "name": "Guitar",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 24,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "melodic",
+      "max_polyphony": 1
+    },
+    {
+      "id": "tanpura",
+      "name": "Tanpura",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 104,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "drone"
+    },
+    {
+      "id": "choir",
+      "name": "Choir",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 52,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "pad"
+    },
+    {
+      "id": "humming",
+      "name": "Humming",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 53,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "pad"
+    },
+    {
+      "id": "shruti-box",
+      "name": "Shruti Box",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 20,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "drone"
+    },
+    {
+      "id": "alaap",
+      "name": "Alaap",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 0,
+      "program": 52,
+      "playable_range": [
+        36,
+        96
+      ],
+      "supports_bend": true,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM SoundFont; stand-in mapping, check installed bank licence",
+      "stand_in": true,
+      "type": "pad"
+    },
+    {
+      "id": "tabla",
+      "name": "Tabla",
+      "file": "Tabla.sf2",
+      "bank": 0,
+      "program": 0,
+      "midi_channel": 0,
+      "playable_range": [
+        60,
+        88
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "Tabla.sf2 from ology/Music-Percussion-Tabla; Artistic License 2.0; see Tabla-SOUNDFONT-LICENSE.md",
+      "stand_in": false,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": [
+          73,
+          82
+        ],
+        "Dhin": [
+          73,
+          79
+        ],
+        "Dhi": [
+          73,
+          86
+        ],
+        "Ge": 73,
+        "Na": 75,
+        "Tin": 79,
+        "Ta": 84,
+        "Ka": 68,
+        "Ti": 86,
+        "Tu": 60,
+        "Kat": 84,
+        "Ra": 77,
+        "Ki": 65,
+        "Tha": 82,
+        "Thom": 72,
+        "Nam": 75
+      }
+    },
+    {
+      "id": "dholak",
+      "name": "Dholak",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 128,
+      "program": 0,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM drum-kit stand-in; not an authentic Indian instrument sample",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      }
+    },
+    {
+      "id": "mridangam",
+      "name": "Mridangam",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 128,
+      "program": 0,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM drum-kit stand-in; not an authentic Indian instrument sample",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      }
+    },
+    {
+      "id": "pakhawaj",
+      "name": "Pakhawaj",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 128,
+      "program": 0,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM drum-kit stand-in; not an authentic Indian instrument sample",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      }
+    },
+    {
+      "id": "ghatam",
+      "name": "Ghatam",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 128,
+      "program": 0,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM drum-kit stand-in; not an authentic Indian instrument sample",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      }
+    },
+    {
+      "id": "kanjira",
+      "name": "Kanjira",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 128,
+      "program": 0,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM drum-kit stand-in; not an authentic Indian instrument sample",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      }
+    },
+    {
+      "id": "dhol",
+      "name": "Dhol",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 128,
+      "program": 0,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM drum-kit stand-in; not an authentic Indian instrument sample",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      }
+    },
+    {
+      "id": "manjira",
+      "name": "Manjira",
+      "file": "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+      "bank": 128,
+      "program": 0,
+      "playable_range": [
+        35,
+        81
+      ],
+      "supports_bend": false,
+      "native_pitch": 60,
+      "licence": "FluidR3 GM drum-kit stand-in; not an authentic Indian instrument sample",
+      "stand_in": true,
+      "type": "percussion",
+      "bol_to_midi": {
+        "Dha": 36,
+        "Dhin": 38,
+        "Dhi": 38,
+        "Ge": 43,
+        "Na": 42,
+        "Tin": 44,
+        "Ta": 40,
+        "Ka": 46,
+        "Ti": 42,
+        "Tu": 45,
+        "Kat": 47,
+        "Ra": 48,
+        "Ki": 49,
+        "Tha": 38,
+        "Thom": 36,
+        "Nam": 42
+      }
+    }
+  ]
+}

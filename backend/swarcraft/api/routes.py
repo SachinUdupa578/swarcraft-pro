@@ -7,6 +7,7 @@ import mimetypes
 import os
 import re
 import shutil
+import tempfile
 import uuid
 from pathlib import Path
 from typing import Any, AsyncIterator
@@ -19,7 +20,7 @@ from swarcraft.core.config import get_settings
 from swarcraft.core.database import database_from_settings
 from swarcraft.core.schemas import (
     AnalyzeRequest, EncodeRequest, MelodyRequest, Project, ProjectCreate, ProjectUpdate,
-    RenderRequest, SeparationRequest, TaalRequest, VocalOctaveRequest,
+    RenderRequest, SeparationRequest, TaalPreviewRequest, TaalRequest, VocalOctaveRequest,
 )
 from swarcraft.services.audio import AudioValidationError, _decoded_audio, analyze_audio, ffprobe, inspect_stem_separation
 from swarcraft.services.catalogue import instruments, ragas, taals
@@ -395,6 +396,44 @@ async def render(payload: RenderRequest) -> dict[str, str]:
                      "output_name": re.sub(r"[^a-zA-Z0-9_-]", "_", payload.output_name)[:64] or "render"})
 
 
+@router.post("/taal/preview")
+async def preview_taal(payload: TaalPreviewRequest) -> Response:
+    """Render one deterministic cycle using the dedicated Tabla SoundFont."""
+    from swarcraft.services.catalogue import instrument as get_instrument
+    from swarcraft.services.music import notes_to_midi, render_midi
+    from swarcraft.services.taal import generate_bol_events
+
+    try:
+        tabla = get_instrument("tabla")
+        events = generate_bol_events(
+            payload.taal_id,
+            tabla,
+            payload.bpm,
+            bars=1,
+            tonic=60,
+            sections=[],
+            variation=False,
+        )
+        notes = [
+            {"start": event.start, "end": event.end, "pitch": event.pitch,
+             "velocity": 92, "bol": event.bol}
+            for event in events
+        ]
+        with tempfile.TemporaryDirectory(prefix="swarcraft-taal-preview-") as directory:
+            midi_path = Path(directory) / "preview.mid"
+            wav_path = Path(directory) / "preview.wav"
+            notes_to_midi(notes, "tabla", midi_path, bpm=payload.bpm)
+            render_midi(midi_path, wav_path, "tabla")
+            audio = wav_path.read_bytes()
+        return Response(
+            content=audio,
+            media_type="audio/wav",
+            headers={"Cache-Control": "no-store", "X-Taal-ID": payload.taal_id},
+        )
+    except (KeyError, RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @router.post("/taal/generate", status_code=202)
 async def generate_taal(payload: TaalRequest) -> dict[str, str]:
     if payload.target_track_id:
@@ -405,7 +444,8 @@ async def generate_taal(payload: TaalRequest) -> dict[str, str]:
     return _enqueue(payload.project_id, "taal_generate", "swarcraft.jobs.generate_taal",
                     {"project_id": payload.project_id, "taal_id": payload.taal_id,
                      "instrument_id": payload.instrument_id, "bpm": payload.bpm,
-                     "bars": payload.bars, "tonic": payload.tonic,
+                     "bars": payload.bars, "duration_seconds": payload.duration_seconds,
+                     "tonic": payload.tonic,
                      "sections": [section.model_dump() for section in payload.sections],
                      "variation": payload.variation, "tihai": payload.tihai,
                      "target_track_id": payload.target_track_id, "start_seconds": payload.start_seconds})

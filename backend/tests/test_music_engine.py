@@ -119,7 +119,12 @@ def test_bol_events_use_subdivision_grid_and_project_tonic() -> None:
     tabla = instrument("tabla")
     events = generate_bol_events("ektaal", tabla, 120, bars=1, tonic=60)
     subdivisions = [event for event in events if event.matra in {2, 3, 8, 9}]
-    assert len(subdivisions) == 12  # 2 + 4 + 2 + 4 subdivisions
+    # Composite tabla bols (Dha/Dhin) expand to simultaneous dayan+bayan sample keys.
+    assert len({(event.matra, event.subdivision) for event in subdivisions}) == 12
+    assert len(subdivisions) > 12
+    assert all(60 <= event.pitch <= 88 for event in events)
+    dha_pitches = {event.pitch for event in events if event.bol == "Dha" and event.matra == 2}
+    assert dha_pitches == {73, 82}
     assert matra_duration(120) == 0.5
     assert min(event.start for event in events) == 0
     assert all(event.start >= 0 and event.end > event.start for event in events)

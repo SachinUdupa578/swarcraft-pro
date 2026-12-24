@@ -78,6 +78,20 @@ export const api = {
   generateTaal: (payload: Record<string, unknown>) => request<{ job_id: string }>("/api/taal/generate", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
   }),
+  previewTaal: async (taalId: string, bpm: number): Promise<Blob> => {
+    const response = await fetch(`${API_BASE}/api/taal/preview`, {
+      method: "POST",
+      headers: { Accept: "audio/wav", "Content-Type": "application/json" },
+      body: JSON.stringify({ taal_id: taalId, bpm }),
+    });
+    if (!response.ok) {
+      let detail = `Taal preview failed (HTTP ${response.status})`;
+      try { const body = await response.json() as { detail?: string }; detail = body.detail ?? detail; }
+      catch { /* The server returned a non-JSON audio error. */ }
+      throw new Error(detail);
+    }
+    return response.blob();
+  },
   exportEncode: (payload: Record<string, unknown>) => request<{ job_id: string }>("/api/export/encode", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
   }),

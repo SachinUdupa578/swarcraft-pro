@@ -123,7 +123,7 @@ def notes_to_midi(
     midi_file = mido.MidiFile(ticks_per_beat=480)
     track = mido.MidiTrack()
     midi_file.tracks.append(track)
-    channel = 9 if info.get("type") == "percussion" else 0
+    channel = int(info.get("midi_channel", 9 if info.get("type") == "percussion" else 0))
     microseconds = round(60_000_000 / bpm)
     track.append(mido.MetaMessage("set_tempo", tempo=microseconds, time=0))
     bank_msb, bank_lsb = divmod(int(info.get("bank", 0)), 128)
@@ -217,8 +217,14 @@ def render_midi(midi_path: Path, wav_path: Path, instrument_id: str) -> Path:
     if not soundfont.is_absolute():
         soundfont = get_settings().soundfont_directory / soundfont
     if not soundfont.is_file():
-        # Fallback only to the explicitly labelled GM stand-in.
-        soundfont = get_settings().soundfont_path
+        if instrument_id == "tabla":
+            raise RuntimeError(
+                "The dedicated Tabla.sf2 sample bank is missing. Run the SwarCraft instrument/percussion repair installer again to download it."
+            )
+        # Prefer the pinned GeneralUser bank installed by the sound-library
+        # update. The environment-configured bank is the last-resort fallback.
+        generaluser = get_settings().soundfont_directory / "GeneralUser-GS.sf2"
+        soundfont = generaluser if generaluser.is_file() else get_settings().soundfont_path
     if not soundfont.is_file() or soundfont.suffix.lower() not in {".sf2", ".sf3"}:
         raise RuntimeError("No usable .sf2/.sf3 SoundFont is configured")
     wav_path.parent.mkdir(parents=True, exist_ok=True)

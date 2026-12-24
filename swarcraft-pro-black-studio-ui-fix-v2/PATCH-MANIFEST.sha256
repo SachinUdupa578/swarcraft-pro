@@ -1,0 +1,5 @@
+ec4873e5f356ce48c15713b8d0408e0aac335f634c3bf5922ce3220f3614c262  README-BLACK-STUDIO-UI.md
+d7ea308260ecfd2a2b1d7ae3fd7b2a1f1c8f5a153f4206de82503c4d94afa420  apply-black-studio-ui.ps1
+3246f64b8aa5cac91401bae9e495f41743e6774273ebe0cb37d8a18fe2b2d8d1  migration/box-glow-v1.css
+b120aeee87eba265c9dbc143f427e7743700f338ce2815585482909ea2f4a3cf  migration/box-glow-v2.css
+ad8a44e313b607e3d8e8b6ca558a480678470aaef5b1c1aca156bcc42514c3d6  patch/black-studio-ui.css

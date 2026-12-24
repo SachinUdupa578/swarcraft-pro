@@ -53,11 +53,20 @@ def tihai_strokes(cycle_length: int, phrase_matras: int, gap_matras: int, sam_in
     return strokes
 
 
-def _bol_map(instrument: dict[str, Any]) -> dict[str, int]:
+def _bol_map(instrument: dict[str, Any]) -> dict[str, int | list[int]]:
     mapping = instrument.get("bol_to_midi")
     if not isinstance(mapping, dict) or not mapping:
         raise ValueError(f"Instrument {instrument['id']} has no percussion bol map")
-    return {str(key): int(value) for key, value in mapping.items()}
+    result: dict[str, int | list[int]] = {}
+    for key, value in mapping.items():
+        if isinstance(value, list):
+            pitches = [int(item) for item in value]
+            if not pitches:
+                raise ValueError(f"Percussion bol {key!r} has an empty MIDI mapping")
+            result[str(key)] = pitches
+        else:
+            result[str(key)] = int(value)
+    return result
 
 
 def generate_bol_events(
@@ -67,7 +76,7 @@ def generate_bol_events(
     bars: int,
     tonic: int,
     sections: list[dict[str, Any]] | None = None,
-    variation: bool = True,
+    variation: bool = False,
 ) -> list[BolEvent]:
     spec = get_taal(taal_id)
     if bars < 1 or bpm <= 0:
@@ -77,7 +86,10 @@ def generate_bol_events(
     bar_seconds = cycle * matra_duration(bpm)
     total_matras = cycle * bars
     native_pitch = int(instrument.get("native_pitch", 60))
-    tonic_shift = int(tonic) - native_pitch
+    # Tabla SF2 uses fixed sample-key mappings (C4..E6); transposing those
+    # MIDI keys changes the stroke identity, not the tabla's musical tonic.
+    # Tonal transposition is only relevant to pitched percussion stand-ins.
+    tonic_shift = 0 if instrument.get("id") == "tabla" else int(tonic) - native_pitch
     min_pitch, max_pitch = (int(v) for v in instrument.get("playable_range", [0, 127]))
     sections = sections or []
     events: list[BolEvent] = []
@@ -91,24 +103,31 @@ def generate_bol_events(
                 bols = (bols + ["Ka", "Dhi", "Na"])[:len(bols)]
             elif len(bols) == 1 and matra_index % 2 == 1:
                 bols = [bols[0], "Ge" if matra_index % 4 else "Na"]
-        elif kind == "verse":
-            # Keep every explicitly authored subdivision (notably Ektaal's
-            # DhaGe and TiRaKiTa groups), while thinning ordinary single-bol
-            # strokes on weak matras to leave room for melody and vocals.
-            if isinstance(bol_value, str) and matra_index % cycle % 2 == 1:
-                continue
-        elif kind in {"intro", "outro"} and matra_index % cycle not in {0, cycle - 1}:
+        elif variation and kind in {"intro", "outro"} and matra_index % cycle not in {0, cycle - 1}:
             if matra_index % 2 == 1:
                 continue
+
+        # Do not thin ordinary theka strokes by default. The earlier verse
+        # branch silently removed every other matra, making the generated loop
+        # feel like scattered drum hits instead of a recognisable taal cycle.
         duration = matra_duration(bpm) / len(bols)
         for subdivision, bol in enumerate(bols):
             if bol not in bol_map:
-                raise ValueError(f"No GM stand-in mapping for bol {bol!r}")
-            pitch = bol_map[bol] + tonic_shift
-            # Keep the transposition conservative: percussion's GM note identity is important.
-            pitch = max(min_pitch, min(max_pitch, pitch))
+                raise ValueError(f"No Tabla/SoundFont mapping for bol {bol!r}")
+            raw_pitches = bol_map[bol]
+            pitches = raw_pitches if isinstance(raw_pitches, list) else [raw_pitches]
             start = matra_index * matra_duration(bpm) + subdivision * duration
-            events.append(BolEvent(start, start + duration * 0.82, bol, matra_index, subdivision, pitch))
+            for pitch_value in pitches:
+                pitch = int(pitch_value) + tonic_shift
+                pitch = max(min_pitch, min(max_pitch, pitch))
+                events.append(BolEvent(
+                    start,
+                    start + duration * 0.82,
+                    bol,
+                    matra_index,
+                    subdivision,
+                    pitch,
+                ))
     return events
 
 

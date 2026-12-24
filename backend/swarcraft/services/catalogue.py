@@ -34,6 +34,31 @@ def instruments() -> list[dict[str, Any]]:
     values = payload.get("instruments", [])
     if not isinstance(values, list):
         raise RuntimeError("Instrument catalogue must contain an instruments array")
+
+    # Optional, user-provided Indian Ensemble bank. Polyphone lists this bank
+    # with an attribution-required licence and five named presets. Never
+    # download or redistribute it automatically: users obtain it from the
+    # source page and place the file in soundfonts/ themselves.
+    indian_ensemble = get_settings().soundfont_directory / "Indian Ensemble.sf2"
+    if indian_ensemble.is_file():
+        indian_presets = {
+            "tanpura": 0,  # Tamboura/Tabla
+            "sarangi": 1,  # Sarangi Riffs C
+            "sitar": 2,
+            "sarod": 4,
+        }
+        for value in values:
+            preset = indian_presets.get(str(value.get("id")))
+            if preset is not None:
+                value["file"] = "Indian Ensemble.sf2"
+                value["bank"] = 0
+                value["program"] = preset
+                value["stand_in"] = False
+                value["licence"] = (
+                    "Indian Ensemble.sf2 by E-mu Sound Central; attribution required; "
+                    "see the Polyphone source page and its licence terms"
+                )
+
     return [dict(value) for value in values]
 
 
