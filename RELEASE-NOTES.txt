@@ -1,0 +1,11 @@
+SwarCraft Pro Remix Workstation Overhaul — corrected frontend validation build
+Release: 2026-12-24
+
+Corrections in this package:
+- Use a browser-number timer handle for the autosave timer and window.clearTimeout consistently.
+- Construct Tone.Meter with the Tone.js 15 supported smoothing option; remove unsupported channels option.
+- Retain the FastAPI OpenAPI route validation fix.
+
+The previous installer run exposed exactly two frontend TypeScript errors in those locations. Both have been corrected in this package. The installer still performs the real `npm run typecheck` inside the user's Docker frontend container and will roll back if any additional validation fails.
+
+Safety: source and consistent SQLite backups; no Docker volume deletion; no automatic separation job.

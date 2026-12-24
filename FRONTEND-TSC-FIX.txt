@@ -1,0 +1,6 @@
+Frontend TypeScript diagnostics corrected from the user's Docker run:
+
+1. studio-workspace.tsx: useRef<number | null> matches window.setTimeout's DOM return type. Cleanup uses window.clearTimeout and explicit null checks.
+2. audio-engine.ts: Tone.Meter({ smoothing: 0.72 }) avoids the unsupported `channels` constructor option in the installed Tone.js 15.1.22 declarations.
+
+The installer retains `npm run typecheck` as a mandatory gate. If the user's container reports another TypeScript issue, it rolls back instead of leaving a half-installed application.

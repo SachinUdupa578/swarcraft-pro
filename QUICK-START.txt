@@ -1,0 +1,12 @@
+SWARCRAFT PRO REMIX WORKSTATION UPDATE — CORRECTED FRONTEND BUILD
+
+1. Extract the entire ZIP into your existing swarcraft-pro folder (the folder containing docker-compose.yml). Choose Replace files when prompted.
+2. Open PowerShell in that folder.
+3. Run:
+   powershell -ExecutionPolicy Bypass -File .\install-swarcraft-remix-update.ps1
+
+This package fixes the two frontend TypeScript errors found by the previous install attempt: the autosave timeout handle type and the unsupported Tone.Meter `channels` option. It retains the FastAPI route validation correction.
+
+The installer backs up the source files it replaces and takes a consistent SQLite database backup. It checks for active jobs before restarting the worker, rebuilds backend/worker, restarts frontend, runs backend/worker smoke checks, runs the actual frontend TypeScript typecheck inside Docker, and verifies the website responds before opening it.
+
+It does not remove Docker volumes or rerun stem separation. See README-REMIX-OVERHAUL.md for features and audio limitations.

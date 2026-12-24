@@ -1,0 +1,7 @@
+# PyTorch 2.16.0 is the current Python 3.11-compatible CPU/CUDA release.
+# TorchAudio 2.11.1 uses the stable PyTorch ABI and supports PyTorch >=2.11.
+torch==2.16.0
+torchaudio==2.11.1
+numpy==2.4.6
+typing_extensions==4.16.0
+resampy==0.4.2

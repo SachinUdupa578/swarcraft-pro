@@ -1,0 +1,26 @@
+# Runtime/API
+fastapi==0.168.4
+pydantic==2.14.4
+uvicorn[standard]==0.58.0
+celery[redis]==5.7.0
+redis==8.2.1
+python-multipart==0.0.37
+
+# Audio and AI runtime (Python 3.11 compatible pins)
+numpy==2.4.6
+scipy==1.16.3
+soundfile==0.13.1
+librosa==0.11.0
+mido==1.3.3
+pretty-midi==0.2.10
+mir_eval==0.8.2
+resampy==0.4.2
+scikit-learn==1.7.2
+typing_extensions==4.16.0
+onnxruntime==1.32.0
+# Audio Separator is installed separately with the CPU or GPU extra.
+torchcrepe==0.0.24
+
+# PyTorch is installed from the selected CPU/CUDA wheel index in the Dockerfile.
+# Basic Pitch is intentionally absent here and is installed separately using
+# --no-deps from requirements-basic-pitch.txt to prevent TensorFlow extras.

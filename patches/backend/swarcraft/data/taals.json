@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "taals": [
+    {
+      "id": "teentaal",
+      "name": "Teentaal",
+      "matras": 16,
+      "vibhag": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "theka": [
+        "Dha",
+        "Dhin",
+        "Dhin",
+        "Dha",
+        "Dha",
+        "Dhin",
+        "Dhin",
+        "Dha",
+        "Dha",
+        "Tin",
+        "Tin",
+        "Ta",
+        "Ta",
+        "Dhin",
+        "Dhin",
+        "Dha"
+      ],
+      "sam": 0,
+      "khali": [
+        8
+      ],
+      "verified": true,
+      "tradition": "Hindustani"
+    },
+    {
+      "id": "keherva",
+      "name": "Keherva",
+      "matras": 8,
+      "vibhag": [
+        4,
+        4
+      ],
+      "theka": [
+        "Dha",
+        "Ge",
+        "Na",
+        "Ti",
+        "Na",
+        "Ka",
+        "Dhi",
+        "Na"
+      ],
+      "sam": 0,
+      "khali": [
+        4
+      ],
+      "verified": true,
+      "tradition": "Hindustani"
+    },
+    {
+      "id": "dadra",
+      "name": "Dadra",
+      "matras": 6,
+      "vibhag": [
+        3,
+        3
+      ],
+      "theka": [
+        "Dha",
+        "Dhi",
+        "Na",
+        "Dha",
+        "Ti",
+        "Na"
+      ],
+      "sam": 0,
+      "khali": [
+        3
+      ],
+      "verified": true,
+      "tradition": "Hindustani"
+    },
+    {
+      "id": "rupak",
+      "name": "Rupak",
+      "matras": 7,
+      "vibhag": [
+        3,
+        2,
+        2
+      ],
+      "theka": [
+        "Tin",
+        "Tin",
+        "Na",
+        "Dhi",
+        "Na",
+        "Dhi",
+        "Na"
+      ],
+      "sam": 0,
+      "khali": [
+        0
+      ],
+      "verified": true,
+      "tradition": "Hindustani"
+    },
+    {
+      "id": "jhaptaal",
+      "name": "Jhaptaal",
+      "matras": 10,
+      "vibhag": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "theka": [
+        "Dhi",
+        "Na",
+        "Dhi",
+        "Dhi",
+        "Na",
+        "Ti",
+        "Na",
+        "Dhi",
+        "Dhi",
+        "Na"
+      ],
+      "sam": 0,
+      "khali": [
+        2,
+        7
+      ],
+      "verified": true,
+      "tradition": "Hindustani"
+    },
+    {
+      "id": "ektaal",
+      "name": "Ektaal",
+      "matras": 12,
+      "vibhag": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "theka": [
+        "Dhin",
+        "Dhin",
+        [
+          "Dha",
+          "Ge"
+        ],
+        [
+          "Ti",
+          "Ra",
+          "Ki",
+          "Ta"
+        ],
+        "Tu",
+        "Na",
+        "Kat",
+        "Ta",
+        [
+          "Dha",
+          "Ge"
+        ],
+        [
+          "Ti",
+          "Ra",
+          "Ki",
+          "Ta"
+        ],
+        "Dhi",
+        "Na"
+      ],
+      "sam": 0,
+      "khali": [
+        2,
+        4,
+        6,
+        8,
+        10
+      ],
+      "verified": true,
+      "tradition": "Hindustani"
+    },
+    {
+      "id": "adi",
+      "name": "Adi Taal",
+      "matras": 8,
+      "vibhag": [
+        4,
+        2,
+        2
+      ],
+      "theka": [
+        "Tha",
+        "Dhi",
+        "Thom",
+        "Nam",
+        "Dhi",
+        "Thom",
+        "Nam",
+        "Dhi"
+      ],
+      "sam": 0,
+      "khali": [],
+      "verified": false,
+      "tradition": "Carnatic",
+      "note": "Educational mridangam-pattern approximation; review with a qualified Carnatic percussionist."
+    }
+  ]
+}

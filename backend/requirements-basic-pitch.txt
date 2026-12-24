@@ -1,0 +1,3 @@
+# Intentionally installed with pip --no-deps to prevent Basic Pitch 0.4.0
+# from introducing TensorFlow on Python 3.11.
+basic-pitch==0.4.0
