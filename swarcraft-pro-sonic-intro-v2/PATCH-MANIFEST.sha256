@@ -1,0 +1,5 @@
+4007647e641d2a3989a39f2a0a92288e9ef806b62d1e8d1eb51054f0b3dda4c0  apply-sonic-intro-v2.ps1
+30f9424e37605cf0dd99d54d7bd40852b5976a7ab8868ccd5022bbe5b3273b32  README-SONIC-INTRO-V2.md
+e926f0e1bf37547fd238f56dcbbd1394409145c286a26bf557c223961a863649  patch/frontend/src/components/swarcraft-brand.tsx
+20ee6a99aa49f1ec9f62decca59b2153bb42724e29951f3f351f009d3cc015ba  patch/frontend/public/swarcraft-sonic-logo.wav
+19884c6872166cb19211c56f6e799f3b911d37f57037ac13eec106981c590b95  patch/sonic-intro-v2.css

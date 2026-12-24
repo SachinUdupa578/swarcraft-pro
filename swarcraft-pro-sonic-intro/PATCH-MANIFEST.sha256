@@ -1,0 +1,6 @@
+41b395c7c26e25323919953a23196433b628ac1ed50e5ab0f814b4679408e20f  ./frontend/public/favicon.svg
+7c5a8c585bf1b4afcc6c4f42cfb5f59bade57d9f1d516263b52630353f038cb2  ./frontend/public/swarcraft-sonic-logo.wav
+5db5faed6b7631882f73f049bd4aa79634b16f0c0617cb284d82406095f8432c  ./frontend/src/app/globals.css
+06f7d3151346ad75dd84dfb7adff1f9a139e42982fcd28fab98fc484f406d0c9  ./frontend/src/app/layout.tsx
+3346963c55a586cafc329996cf0f09bace2a7528f6001091c5197583e52e39c3  ./frontend/src/components/studio-workspace.tsx
+08d567a0867e2070fe95c8fefdaeb6be9f5ec9acf5f02e45d68cb23988dcff4b  ./frontend/src/components/swarcraft-brand.tsx

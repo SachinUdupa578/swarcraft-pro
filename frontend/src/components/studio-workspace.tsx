@@ -6,6 +6,7 @@ import { api, waitForJob } from "@/lib/api";
 import { AudioEngine } from "@/lib/audio-engine";
 import { Waveform } from "@/components/waveform";
 import { MasterSpectrum } from "@/components/master-spectrum";
+import { SwarCraftIntro, SwarCraftMark } from "@/components/swarcraft-brand";
 import { createEmptyProject, createSoundboardTracks } from "@/lib/types";
 import type { Asset, Clip, DeckId, Instrument, JobStatus, Project, SlotCategory, Soundboard, Taal, Track } from "@/lib/types";
 
@@ -180,6 +181,8 @@ export function StudioWorkspace() {
   const [previewingTaalId, setPreviewingTaalId] = useState<string | null>(null);
   const [mixerOpen, setMixerOpen] = useState(false);
   const [booting, setBooting] = useState(true);
+  const [showSonicIntro, setShowSonicIntro] = useState(false);
+  const [sonicIntroKey, setSonicIntroKey] = useState(0);
   const [showSourceReference, setShowSourceReference] = useState(false);
   const projectId = project?.id;
   const projectName = project?.name;
@@ -197,6 +200,13 @@ export function StudioWorkspace() {
   const deckPlayheadsRef = useRef<Record<DeckId, number>>({ A: 0, B: 0 });
   const previousDeckGraphKeysRef = useRef<Record<DeckId, string | null>>({ A: null, B: null });
   const suppressSaveRef = useRef(false);
+  const sonicIntroCheckedRef = useRef(false);
+
+  const closeSonicIntro = useCallback(() => setShowSonicIntro(false), []);
+  const replaySonicIntro = useCallback(() => {
+    setSonicIntroKey((value) => value + 1);
+    setShowSonicIntro(true);
+  }, []);
 
   const playhead = deckPlayheads[activeDeck];
 
@@ -260,6 +270,21 @@ export function StudioWorkspace() {
     void boot();
     return () => { alive = false; engine.dispose(); };
   }, [engine, notify]);
+
+  // Show the brand reveal once per browser tab after the studio has loaded.
+  // Clicking the brand mark in the header replays it on demand.
+  useEffect(() => {
+    if (booting || !project || sonicIntroCheckedRef.current) return;
+    sonicIntroCheckedRef.current = true;
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem("swarcraft-sonic-intro-v2-seen") === "1";
+      if (!alreadySeen) window.sessionStorage.setItem("swarcraft-sonic-intro-v2-seen", "1");
+    } catch {
+      // Storage may be disabled; the in-memory ref still prevents repeat playback.
+    }
+    if (!alreadySeen) setShowSonicIntro(true);
+  }, [booting, project]);
 
   // Debounced autosave: background worker jobs are authoritative while running.
   useEffect(() => {
@@ -1153,7 +1178,10 @@ export function StudioWorkspace() {
   return (
     <main className="sw-shell">
       <header className="sw-topbar">
-        <div className="sw-brand"><span className="sw-brand-mark">S</span><div><strong>SWARCRAFT</strong><small>COVER STUDIO</small></div></div>
+        <button type="button" className="sw-brand" onClick={replaySonicIntro} aria-label="Replay SwarCraft opening animation" title="Replay SwarCraft intro">
+          <span className="sw-brand-mark"><SwarCraftMark className="sw-brand-mark-svg" /></span>
+          <span className="sw-brand-copy"><strong>SWARCRAFT</strong><small>COVER STUDIO</small></span>
+        </button>
         <div className="sw-session-name"><span className="sw-live-dot"/> <input aria-label="Project name" value={project.name} onChange={event => updateProject(draft => { draft.name = event.target.value; })}/><span className="sw-save-state">{saving ? "SAVING" : "SAVED"}</span></div>
         <div className="sw-top-actions"><select className="sw-project-switcher" aria-label="Open cover session" value={project.id} onChange={event => void openProject(event.target.value)} disabled={busy || importing}><option value={project.id}>{project.name}</option>{projects.filter(item => item.id !== project.id).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><button className="sw-new-session-button" onClick={() => void createSession()} disabled={busy || importing}>＋ Session</button><button className="sw-quiet-button" onClick={() => setMixerOpen(value => !value)}>{mixerOpen ? "Hide mixer" : "Mixer"}</button><button className="sw-export-button" onClick={() => void exportMix()} disabled={busy}>↗ Export cover</button></div>
       </header>
@@ -1270,6 +1298,7 @@ export function StudioWorkspace() {
       {busy && <div className="sw-processing-bar"><div className="sw-processing-copy"><span className="sw-processing-pulse"/><strong>{job?.stage?.replaceAll("_", " ") ?? "Working"}</strong><small>{job?.status ?? "processing"}</small></div><div className="sw-processing-track"><i style={{ width: `${Math.max(4, progress)}%` }}/></div><b>{Math.round(progress)}%</b>{job?.job_id && (job.status === "queued" || job.status === "running") && <button className="sw-cancel-job" onClick={() => void cancelCurrentJob()}>Cancel</button>}</div>}
       {message && <div className="sw-toast">{message}</div>}
       <div className="sw-statusbar"><span><i/> LOCAL PROJECT · AUTO-SAVED</span><span>16 SLOTS PER DECK · CATEGORY-LOCKED EDITING</span><span>{project.tracks.filter(track => !track.isReference).reduce((sum, track) => sum + track.clips.length, 0)} CLIPS</span></div>
+      {showSonicIntro && <SwarCraftIntro key={sonicIntroKey} onComplete={closeSonicIntro} />}
     </main>
   );
 }

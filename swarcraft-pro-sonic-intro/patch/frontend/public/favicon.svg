@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="swarcraft" x1="17" y1="17" x2="84" y2="83" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF66C4"/>
+      <stop offset=".52" stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#55C8FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="24" fill="#000"/>
+  <circle cx="50" cy="50" r="43" stroke="url(#swarcraft)" stroke-opacity=".22" stroke-width="1.4"/>
+  <path d="M48.8 17.5C51.8 12.7 58.4 10.9 64.2 14.6" stroke="url(#swarcraft)" stroke-width="4.2" stroke-linecap="round"/>
+  <circle cx="65.2" cy="15.4" r="4.4" fill="#08080B" stroke="url(#swarcraft)" stroke-width="2.6"/>
+  <path d="M48.5 19.2C47.7 34.5 47.8 48.1 49.1 63.5M43.6 22.5C42.9 36.2 43.2 49.4 44.1 63M54 21.8C54.8 35.8 54.6 49.5 54 63" stroke="url(#swarcraft)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M40.6 29.5H56.8M40.8 38.2H57M41.1 47H57.2M41.6 55.8H57.4" stroke="url(#swarcraft)" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M49.4 58.8C38.2 58.1 28.2 66.1 27.1 77.1C26.2 86.5 34.2 92.4 45.4 91.4C57.4 90.3 69.1 81.3 68.4 70.9C67.9 63.5 59.9 59.3 49.4 58.8Z" fill="url(#swarcraft)" fill-opacity=".14" stroke="url(#swarcraft)" stroke-width="3.1"/>
+  <ellipse cx="48.2" cy="76.4" rx="7.4" ry="8.5" fill="#050507" stroke="url(#swarcraft)" stroke-width="2.2"/>
+  <path d="M26.8 38.5C19.5 43.9 18.4 52.9 26.8 59.5" stroke="#FF66C4" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="M73.2 38.5C80.5 43.9 81.6 52.9 73.2 59.5" stroke="#55C8FF" stroke-width="2.7" stroke-linecap="round"/>
+</svg>

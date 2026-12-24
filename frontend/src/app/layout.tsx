@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description:
     "A multitrack Indian music remix workstation for vocal layers, instrument swaps, stem editing and DJ-style arrangements.",
   applicationName: "SwarCraft Pro",
+  icons: { icon: "/favicon.svg" },
 };
 
 export const viewport: Viewport = {
